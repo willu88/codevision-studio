@@ -379,4 +379,4 @@ function registerUpdate(router) {
   router.post('/api/update/rollback', () => rollback());
 }
 
-module.exports = { registerUpdate, check, applyHot, rollback, status, currentVersion, cmpVer, unzip, UPDATE_REPO };
+module.exports = { registerUpdate, check, applyHot, rollback, status, currentVersion, cmpVer, unzip, download, UPDATE_REPO };

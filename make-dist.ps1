@@ -235,7 +235,10 @@ Copy-Item (Join-Path $srcPub '*') (Join-Path $hotDir 'public') -Recurse -Force
 $hotFiles = @()
 $hotBase = (Join-Path $hotDir 'public')
 foreach ($f in (Get-ChildItem $hotBase -Recurse -File)) {
-  $rel = 'public/' + $f.FullName.Substring($hotBase.Length).TrimStart('\', '/').Replace('\', '/')
+  # 相对路径用 GetRelativePath 算（不能用字符串长度截断：$env:TEMP 是 ADMINI~1 短路径，
+  # 而 FileInfo 报的是 Administrator 长路径，长度差 5，截出来就是 public/ublic/xxx 这种错路径）
+  $sub = [System.IO.Path]::GetRelativePath($hotBase, $f.FullName).Replace('\', '/')
+  $rel = 'public/' + $sub
   $hotFiles += [pscustomobject]@{
     path   = $rel
     size   = $f.Length
