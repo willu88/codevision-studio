@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CodeVision Studio — 图形化开发调试工具</title>
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/css/mapaudit.css">
+<link rel="stylesheet" href="/css/viz.css">
+<link rel="stylesheet" href="/css/extra.css">
+</head>
+<body>
+<header id="topbar">
+  <div class="brand">🛠 CodeVision</div>
+  <nav id="menu"></nav>
+  <div class="tb-actions">
+    <input id="projPath" placeholder="项目绝对路径">
+    <button id="btnImport">导入项目</button>
+    <button id="btnSample">示例</button>
+    <span class="sep"></span>
+    <button data-page="canvas" class="on">🎨 画布</button>
+    <button data-page="code">💻 代码</button><button data-page="cviz">📈 代码图</button><button data-page="vviz">🎬 动效</button>
+    <span class="sep"></span>
+    <button data-win="preview">▶ 运行</button>
+    <button data-win="log">📋 日志</button>
+    <button data-win="ai">🤖 AI</button>
+    <span id="stat">❌0 ⚠0</span>
+  </div>
+</header>
+
+<div id="docbar">
+  <div class="tabs">
+    <button data-tool="select" title="选择(V)">↖</button>
+    <button data-tool="hand" title="抓手(H)">✋</button>
+    <span class="sep"></span>
+    <button id="cvNew" onclick="App.canvas.addNode({type:'rect',x:40,y:40})" title="矩形">▭</button>
+    <button onclick="App.canvas.addNode({type:'text',x:40,y:40,label:'文本'})" title="文本">T</button>
+    <button onclick="App.canvas.addNode({type:'html',x:40,y:40,label:'<div>'})" title="HTML">&lt;/&gt;</button>
+    <button onclick="App.canvas.addNode({type:'image',x:40,y:40})" title="图片">🖼</button>
+    <button onclick="App.canvas.addNode({type:'frame',x:40,y:40,w:390,h:844})" title="手机画框">📱</button>
+    <span class="sep"></span>
+    <button data-tool="connect" title="连线(C)">🔗</button>
+    <button onclick="App.canvas.undo()" title="撤销">↶</button>
+    <button onclick="App.canvas.redo()" title="重做">↷</button>
+    <button onclick="App.canvas.deleteSelected()" title="删除">🗑</button>
+    <span class="sep"></span>
+    <button onclick="App.canvas.zoomBy(1.2)">＋</button>
+    <button onclick="App.canvas.zoomBy(1/1.2)">－</button>
+    <button onclick="App.canvas.fit()">适应</button>
+    <span id="cvCount" class="hint"></span>
+  </div>
+  <div class="win-btns">
+    <button data-win="log">日志监控</button>
+    <button data-win="ai">AI 助手</button>
+    <button data-win="graph">依赖图</button>
+    <button data-win="preview">预览</button>
+  </div>
+</div>
+
+<main id="main">
+  <!-- 画布页 -->
+  <div id="pageCanvas" class="page">
+    <aside id="leftRail">
+      <input id="treeSearch" placeholder="搜索文件">
+      <div id="tree"></div>
+    </aside>
+    <div id="cvHost" class="cv-host"></div>
+    <aside id="propRail">
+      <div class="rail-t">属性</div>
+      <div id="propBox"></div>
+    </aside>
+  </div>
+  <!-- 代码页 -->
+  <div id="pageCode" class="page" style="display:none">
+    <aside id="leftRail">
+      <input id="treeSearch2" placeholder="搜索文件">
+      <div id="tree2"></div>
+    </aside>
+    <div id="codeHost">
+      <div class="cv-hint">从左侧文件树打开文件；支持错误色块、Ctrl+S 保存。代码窗口可拖拽、缩放、停靠，像文档编辑器一样多开。</div>
+    </div>
+  </div>
+</main>
+
+<div id="wmLayer"></div>
+<div id="dockLayer"></div>
+<div id="toast"></div>
+
+<script src="/js/logcenter.js"></script>
+<script src="/js/changebus.js"></script>
+<script src="/js/aiclient.js"></script>
+<script src="/js/wm.js"></script>
+<script src="/js/canvas.js"></script>
+<script src="/js/wsbus.js"></script>
+<script src="/js/cvsmap.js"></script>
+<script src="/js/app.js"></script>
+<script src="/js/app2.js"></script>
+<script src="/js/agentpanel.js"></script>
+<script src="/js/changesview.js"></script>
+<script src="/js/mapauditview.js"></script>
+<script src="/js/codeviz.js"></script>
+<script src="/js/videoviz.js"></script>
+<script src="/js/vizpages.js"></script>
+</body>
+</html>

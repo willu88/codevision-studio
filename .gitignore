@@ -1,0 +1,37 @@
+# CodeVision Studio — 构建产物与本机私有文件（不要提交）
+# ---- 构建产物 ----
+dist/
+installer/assets/
+node_modules/
+logs/
+public/_cache/
+shell/vendor/~tmp*
+sample/**/dist/
+*.pdb
+
+# ---- 任何可执行文件都不进库（源码 + 构建脚本才是真东西）----
+*.exe
+*.msi
+*.zip
+*.7z
+!tools/**/*.exe
+
+# ---- 本机运行时状态：真实端口、项目路径、授权与同意记录 ----
+*.log
+.cvs-projects.json
+cvs.ai.json
+run.json
+gateway.json
+consents/
+
+# ---- 签名私钥与证书（绝不外传）----
+*.pfx
+*.p12
+*.key
+*.snk
+
+# ---- 编辑器与系统 ----
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

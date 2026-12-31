@@ -1,0 +1,20 @@
+{
+  "name": "codevision-studio",
+  "version": "2.6.21",
+  "private": true,
+  "description": "本地可运行的开发调试工作台：打开文件夹 → 运行 → 体检 → 只修 3 条 → 看懂代码 → 编译打包（APP/APK/EXE）→ 接给别的 AI；零第三方依赖",
+  "bin": {
+    "cvs": "bin/cvs.js"
+  },
+  "scripts": {
+    "start": "node bin/cvs.js",
+    "test": "node --test test/rules.spec.js test/codeviz.spec.js test/features.spec.js test/plan.spec.js test/rewrite.spec.js test/guide.spec.js test/integrations.spec.js test/compile.spec.js test/mcp.spec.js test/smoke.js",
+    "verify": "node test/verify.js",
+    "pkg": "npx --yes pkg bin/studio.js --targets node18-win-x64 --output dist/CodeVisionStudio.exe",
+    "dist": "pwsh -NoProfile -File ./make-dist.ps1"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>预览 · CodeVision Studio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #0f1115; --bar: #171a21; --line: #262b36; --fg: #e6e9ef; --muted: #8b93a7;
+    --acc: #4c8dff; --ok: #2fbf71; --warn: #e0a800; --err: #e5534b;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg); color: var(--fg); font: 13px/1.5 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+
+  /* 顶部工具条 */
+  .bar {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    padding: 8px 10px; background: var(--bar); border-bottom: 1px solid var(--line);
+  }
+  .bar .sep { width: 1px; height: 20px; background: var(--line); margin: 0 2px; }
+  button {
+    font: inherit; color: var(--fg); background: #1e232d; border: 1px solid var(--line);
+    border-radius: 6px; padding: 5px 9px; cursor: pointer; white-space: nowrap;
+  }
+  button:hover { background: #262c38; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+  input {
+    font: inherit; color: var(--fg); background: #12151b; border: 1px solid var(--line);
+    border-radius: 6px; padding: 5px 8px;
+  }
+  input:focus { outline: 1px solid var(--acc); }
+  #url { flex: 1 1 240px; min-width: 140px; }
+  #size { width: 92px; }
+  .info { color: var(--muted); font-size: 12px; margin-left: 2px; }
+  .info b { color: var(--fg); font-weight: 600; }
+
+  /* 舞台 */
+  .stage {
+    flex: 1; overflow: auto; display: flex; align-items: flex-start; justify-content: center;
+    padding: 18px; background:
+      linear-gradient(0deg, rgba(255,255,255,.02), rgba(255,255,255,.02)),
+      repeating-conic-gradient(#14171d 0% 25%, #171b22 0% 50%) 50% / 18px 18px;
+  }
+  .wrap { flex: 0 0 auto; transform-origin: top center; transition: transform .12s ease; }
+  .frame {
+    position: relative; background: #fff; border-radius: 10px; overflow: hidden;
+    box-shadow: 0 10px 40px rgba(0,0,0,.55), 0 0 0 1px #2b3140;
+  }
+  .frame.phone { border-radius: 22px; padding: 8px; background: #0b0d11; }
+  .frame.phone::after {
+    content: ''; position: absolute; right: -2px; top: 90px; width: 2px; height: 46px;
+    background: #2b3140; border-radius: 2px;
+  }
+  .frame iframe { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
+  .frame.phone iframe { border-radius: 14px; }
+
+  /* 真机档 */
+  .frame.real { background: #05070a; display: flex; align-items: center; justify-content: center; }
+  .frame.real img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+  .real-badge {
+    position: absolute; left: 8px; top: 8px; z-index: 2;
+    font-size: 11px; padding: 2px 7px; border-radius: 999px;
+    background: rgba(0,0,0,.6); border: 1px solid #2b3140; color: #cfd6e4;
+  }
+  .real-badge.live { color: #2fbf71; border-color: rgba(47,191,113,.5); }
+
+  /* 空状态 */
+  .empty {
+    max-width: 460px; margin: 40px auto; padding: 18px 20px; background: var(--bar);
+    border: 1px solid var(--line); border-radius: 10px; color: var(--muted);
+  }
+  .empty h3 { margin: 0 0 8px; font-size: 14px; color: var(--fg); }
+  .empty code { background: #12151b; padding: 1px 5px; border-radius: 4px; color: #cfd6e4; }
+  .empty ol { margin: 8px 0 0 18px; padding: 0; }
+  .empty li { margin: 4px 0; }
+
+  /* 底部状态 */
+  .foot {
+    display: flex; align-items: center; gap: 10px; padding: 6px 10px;
+    background: var(--bar); border-top: 1px solid var(--line); color: var(--muted); font-size: 12px;
+  }
+  /* 真机档的真值输出：和右栏调试台同一套接口，这里只做摘要展示 */
+  .real-out {
+    margin: 0; padding: 8px 12px; max-height: 160px; overflow: auto;
+    white-space: pre-wrap; word-break: break-all;
+    font-family: ui-monospace, Consolas, monospace; font-size: 11px; line-height: 1.5;
+    background: #05070a; border-top: 1px solid var(--line); color: #cfd8e3;
+  }
+  #realTools button { font-size: 12px; padding: 2px 8px; }
+  .foot .grow { flex: 1; }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); margin-right: 5px; }
+  .dot.ok { background: var(--ok); }
+  .dot.warn { background: var(--warn); }
+  .dot.err { background: var(--err); }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <button data-d="real" title="接 adb，按真机真实视口显示画面">📱 真机</button>
+  <span class="sep"></span>
+  <button data-d="desktop" title="自适应铺满（100%）">🖥 电脑</button>
+  <button data-d="tablet" title="820×1180">📱 平板</button>
+  <button data-d="iphone" title="390×844">📲 iPhone</button>
+  <button data-d="android" title="412×915">🤖 Android</button>
+  <span class="sep"></span>
+  <input id="size" placeholder="宽x高" title="自定义视口，例如 390x844">
+  <button id="rot" title="横竖屏互换">⟲ 横竖</button>
+  <span class="sep"></span>
+  <button id="z100" title="100%">1:1</button>
+  <button id="z075" title="75%">75%</button>
+  <button id="z050" title="50%">50%</button>
+  <span class="sep"></span>
+  <input id="url" placeholder="预览地址（留空=自动：运行中的服务，或项目的 index.html）">
+  <button id="go">加载</button>
+  <button id="reload" title="刷新">⟳</button>
+  <button id="live" title="连续抓帧（约 1.2 秒一张）" style="display:none">● 实时</button>
+  <button id="blank" title="在浏览器新标签页打开（预览被网站拒绝嵌入时用）">↗ 新标签</button>
+</div>
+
+<div class="stage" id="stage">
+  <div class="empty" id="empty">
+    <h3>还没决定预览什么</h3>
+    点上面「电脑 / iPhone / Android」任意一档，或直接在右侧地址栏填地址后回车。
+    <ol>
+      <li>工具会先看这个项目<strong>有没有正在运行的服务</strong>，有就直接连它（最真实）；</li>
+      <li>没有运行服务时，预览项目里的 <code>index.html</code>（也认 <code>public/</code>、<code>www/</code>、<code>dist/</code>、Capacitor 的 <code>assets/public/</code>）；</li>
+      <li>都没有就手动填地址，比如 <code>http://127.0.0.1:5173</code>。</li>
+      <li>点「📱 真机」则不看文件，直接把连着的手机画面拉回来（APK 里的页面只能这样看）。</li>
+    </ol>
+  </div>
+
+  <div class="wrap" id="wrap" style="display:none">
+    <div class="frame" id="frame"><iframe id="view" title="预览" referrerpolicy="no-referrer"></iframe></div>
+  </div>
+
+  <div class="wrap" id="wrapReal" style="display:none">
+    <div class="frame real" id="frameReal">
+      <span class="real-badge" id="realBadge">真机</span>
+      <img id="realShot" alt="真机画面" />
+    </div>
+  </div>
+</div>
+
+<div class="foot">
+  <span><span class="dot" id="dot"></span><span id="state">待命</span></span>
+  <span id="dim" class="info"></span>
+  <span class="grow"></span>
+  <span id="realTools" style="display:none">
+    <button id="realFacts" title="读真机 WebView 的真值和 app 自身状态">读真值</button>
+    <button id="realDbg" title="在 CodeVision 右栏打开完整调试台">调试台</button>
+  </span>
+  <span id="hint"></span>
+</div>
+
+<pre id="realOut" class="real-out" style="display:none"></pre>
+
+<script>
+(function () {
+  'use strict';
+
+  /* 设备表：与旧版一致（desktop 为自适应），但这里是「真状态」，切换会真的改尺寸。
+     旧版 app2.js 的 bug：w/h 在 mount 时被闭包固定，点设备只改了输入框，画面尺寸不变。
+     real 不是"尺寸档"，是"源切换"：不看文件，看连着的手机。 */
+  const DEVICES = {
+    real: null,
+    desktop: null,
+    tablet: '820x1180',
+    iphone: '390x844',
+    android: '412x915',
+  };
+
+  const $ = (s) => document.querySelector(s);
+  const stage = $('#stage'), wrap = $('#wrap'), frame = $('#frame'), view = $('#view');
+  const wrapReal = $('#wrapReal'), frameReal = $('#frameReal'), realShot = $('#realShot'), realBadge = $('#realBadge');
+  const sizeEl = $('#size'), urlEl = $('#url'), emptyEl = $('#empty'), liveBtn = $('#live');
+  const dot = $('#dot'), stateEl = $('#state'), dimEl = $('#dim'), hintEl = $('#hint');
+
+  const st = { device: 'desktop', mode: 'iframe', w: 0, h: 0, scale: 1, src: '', serial: '', info: null, live: false, timer: null, fails: 0, shotMs: 0 };
+
+  function setState(text, kind) {
+    stateEl.textContent = text;
+    dot.className = 'dot' + (kind ? ' ' + kind : '');
+  }
+
+  /* 把当前 w/h 真正应用到目标 —— 所有切换都汇到这一个函数 */
+  function apply() {
+    const isReal = st.mode === 'real';
+    const isPhone = st.w > 0 && st.h > 0;
+
+    wrap.style.display = isReal ? 'none' : '';
+    wrapReal.style.display = isReal ? '' : 'none';
+
+    // 真机档才露出「读真值 / 调试台」——这两件事只对真机有意义
+    const rt = document.getElementById('realTools');
+    if (rt) rt.style.display = isReal ? '' : 'none';
+    const ro = document.getElementById('realOut');
+    if (ro && !isReal) ro.style.display = 'none';
+
+    if (isReal) {
+      // 真机档：按真机 dp 视口给框，图片 contain 进去。竖屏/横屏都由手机决定，不在这里强改。
+      const vp = (st.info && st.info.viewport) || {};
+      const rw = vp.w || 360;
+      const rh = vp.h || 720;
+      frameReal.style.width = rw + 'px';
+      frameReal.style.height = rh + 'px';
+      realBadge.textContent = (st.live ? '● 实时 ' : '真机 ') + rw + '×' + rh + ' dp';
+      realBadge.className = 'real-badge' + (st.live ? ' live' : '');
+    } else if (isPhone) {
+      frame.classList.add('phone');
+      frame.style.width = st.w + 'px';
+      frame.style.height = st.h + 'px';
+      sizeEl.value = st.w + 'x' + st.h;
+    } else {
+      frame.classList.remove('phone');
+      // 自适应：铺满舞台可视区（按缩放反算，缩放后正好等于可视区）
+      const r = stage.getBoundingClientRect();
+      frame.style.width = Math.max(320, Math.floor((r.width - 36) / st.scale)) + 'px';
+      frame.style.height = Math.max(320, Math.floor((r.height - 36) / st.scale)) + 'px';
+    }
+
+    const target = isReal ? frameReal : frame;
+    target.style.transform = 'none';
+    (isReal ? wrapReal : wrap).style.transform = st.scale === 1 ? 'none' : 'scale(' + st.scale + ')';
+
+    const rect = target.getBoundingClientRect();
+    const z = Math.round(st.scale * 100) + '%';
+    dimEl.innerHTML = isReal
+      ? '真机视口 <b>' + Math.round(rect.width / (st.scale || 1)) + '×' + Math.round(rect.height / (st.scale || 1)) + '</b> dp · 缩放 ' + z
+      : (isPhone
+        ? '视口 <b>' + st.w + '×' + st.h + '</b> · 缩放 ' + z
+        : '自适应 <b>' + Math.round(rect.width) + '×' + Math.round(rect.height) + '</b> · 缩放 ' + z);
+
+    document.querySelectorAll('[data-d]').forEach((b) => b.classList.toggle('on', b.dataset.d === st.device));
+    liveBtn.style.display = isReal ? '' : 'none';
+    $('#rot').disabled = isReal;
+    $('#rot').title = isReal ? '真机方向由手机决定，这里不改' : '横竖屏互换';
+  }
+
+  function parseSize(str) {
+    const m = String(str || '').trim().match(/^(\d{2,5})\s*[x×*,\s]\s*(\d{2,5})$/i);
+    if (!m) return null;
+    const w = Number(m[1]), h = Number(m[2]);
+    if (!(w >= 200 && h >= 200) || w > 4000 || h > 4000) return null;
+    return { w, h };
+  }
+
+  function pickDevice(d) {
+    st.device = d;
+    st.mode = d === 'real' ? 'real' : 'iframe';
+    const s = parseSize(DEVICES[d]);
+    st.w = s ? s.w : 0;
+    st.h = s ? s.h : 0;
+    if (s) sizeEl.value = s.w + 'x' + s.h;
+    if (d === 'real') {
+      urlEl.value = '';
+      urlEl.placeholder = '真机档不看文件地址';
+      urlEl.disabled = true;
+      $('#go').textContent = '重连';
+    } else {
+      urlEl.disabled = false;
+      urlEl.placeholder = '预览地址（留空=自动：运行中的服务，或项目的 index.html）';
+      $('#go').textContent = '加载';
+    }
+    apply();
+  }
+
+  /* ---------------- iframe 档 ---------------- */
+  function load(src, opts) {
+    const o = opts || {};
+    const s = String(src || '').trim();
+    if (!s) return;
+    st.src = s;
+    urlEl.value = s;
+    emptyEl.style.display = 'none';
+    wrap.style.display = '';
+    setState('加载中', 'warn');
+    hintEl.textContent = '';
+    const bust = s + (s.indexOf('?') >= 0 ? '&' : '?') + '_t=' + Date.now();
+    view.src = bust;
+    if (!o.keepDevice) apply();
+  }
+
+  async function autoDetect() {
+    try {
+      const r = await fetch('/api/preview/info', { headers: { Accept: 'application/json' } }).then((x) => x.json());
+      if (!r.ok) {
+        setState('没打开项目', 'err');
+        hintEl.textContent = r.error || '回到主界面先打开一个项目';
+        return;
+      }
+      const note = r.running
+        ? '运行中：' + (r.running.script || '') + ' → ' + r.running.url
+        : (r.entry ? '项目静态入口：' + r.entry : '项目里没有 index.html');
+      hintEl.textContent = note;
+      if (r.src) load(r.src);
+      else setState('等你填地址', 'warn');
+    } catch (e) {
+      setState('探测失败', 'err');
+      hintEl.textContent = String((e && e.message) || e);
+    }
+  }
+
+  /* ---------------- 真机档 ---------------- */
+  async function realConnect() {
+    setState('探测手机', 'warn');
+    hintEl.textContent = '';
+    try {
+      const r = await fetch('/api/device/info' + (st.serial ? '?serial=' + encodeURIComponent(st.serial) : ''), {
+        headers: { Accept: 'application/json' },
+      }).then((x) => x.json());
+
+      if (!r.ok) {
+        st.info = null;
+        setState(r.code === 'NO_DEVICE' ? '没连手机' : '手机不可用', 'err');
+        hintEl.textContent = r.error || r.code;
+        apply();
+        return false;
+      }
+
+      st.info = r;
+      st.serial = r.serial;
+      emptyEl.style.display = 'none';
+      apply();
+      setState('已连接', 'ok');
+      hintEl.textContent = r.model + ' · ' + (r.orientation === 'landscape' ? '横屏' : '竖屏') +
+        (r.webview && r.webview.cdpReady ? ' · 可 CDP 调试' : '') +
+        (r.front && r.front.focus ? ' · ' + r.front.focus.split('/')[0] : '');
+      await realOnce();
+      return true;
+    } catch (e) {
+      setState('探测失败', 'err');
+      hintEl.textContent = String((e && e.message) || e);
+      return false;
+    }
+  }
+
+  function realOnce() {
+    return new Promise((resolve) => {
+      const t0 = Date.now();
+      realShot.onload = () => {
+        st.shotMs = Date.now() - t0;
+        st.fails = 0;
+        setState(st.live ? '实时中' : '已加载', 'ok');
+        hintEl.textContent = '这一帧 ' + st.shotMs + 'ms';
+        resolve(true);
+      };
+      realShot.onerror = () => { st.fails += 1; resolve(false); };
+      realShot.src = '/api/device/shot?t=' + Date.now() + (st.serial ? '&serial=' + encodeURIComponent(st.serial) : '');
+    });
+  }
+
+  async function realTick() {
+    if (!st.live) return;
+    const ok = await realOnce();
+    if (!st.live) return;
+    if (!ok) {
+      if (st.fails >= 4) { realStopLive('连续抓不到画面，已停（锁屏/断线？）'); return; }
+      st.timer = setTimeout(realTick, 900);
+      return;
+    }
+    st.timer = setTimeout(realTick, Math.max(250, 1200 - st.shotMs));
+  }
+
+  function realStartLive() {
+    if (st.mode !== 'real') return;
+    if (!st.info && !(realConnect())) return;
+    st.live = true;
+    st.fails = 0;
+    liveBtn.classList.add('on');
+    liveBtn.textContent = '■ 停';
+    apply();
+    realTick();
+  }
+
+  function realStopLive(why) {
+    st.live = false;
+    if (st.timer) { clearTimeout(st.timer); st.timer = null; }
+    liveBtn.classList.remove('on');
+    liveBtn.textContent = '● 实时';
+    if (st.info) setState('已连接', 'ok');
+    if (why) hintEl.textContent = why;
+    apply();
+  }
+
+  /* ---------- 事件 ---------- */
+  document.querySelectorAll('[data-d]').forEach((b) => {
+    b.addEventListener('click', async () => {
+      const wasReal = st.mode === 'real';
+      if (wasReal) realStopLive();
+      pickDevice(b.dataset.d);
+      if (b.dataset.d === 'real') {
+        await realConnect();
+        return;
+      }
+      if (!st.src) { hintEl.textContent = '挑设备不会自动找页面；点「加载」或填地址'; return; }
+      load(st.src, { keepDevice: true });
+    });
+  });
+
+  sizeEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') sizeEl.blur(); });
+  sizeEl.addEventListener('change', () => {
+    if (st.mode === 'real') { hintEl.textContent = '真机视口由手机决定，不能手填'; apply(); return; }
+    const s = parseSize(sizeEl.value);
+    if (!s) { hintEl.textContent = '尺寸要写成 宽x高，例如 390x844（每边 200~4000）'; apply(); return; }
+    st.device = 'custom'; st.w = s.w; st.h = s.h;
+    hintEl.textContent = '';
+    apply();
+  });
+
+  $('#rot').addEventListener('click', () => {
+    if (st.mode === 'real') return;
+    if (!st.w || !st.h) { hintEl.textContent = '先选一个手机/平板档位，或填尺寸，再横竖互换'; return; }
+    const t = st.w; st.w = st.h; st.h = t;
+    st.device = 'custom';
+    apply();
+  });
+
+  const setZoom = (z) => { st.scale = z; apply(); };
+  $('#z100').addEventListener('click', () => setZoom(1));
+  $('#z075').addEventListener('click', () => setZoom(0.75));
+  $('#z050').addEventListener('click', () => setZoom(0.5));
+
+  $('#go').addEventListener('click', () => {
+    if (st.mode === 'real') { realConnect(); return; }
+    load(urlEl.value);
+  });
+  urlEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' && st.mode !== 'real') load(urlEl.value); });
+
+  $('#reload').addEventListener('click', () => {
+    if (st.mode === 'real') { realOnce(); return; }
+    if (st.src) load(st.src, { keepDevice: true });
+  });
+
+  liveBtn.addEventListener('click', () => {
+    if (st.live) realStopLive();
+    else realStartLive();
+  });
+
+  $('#blank').addEventListener('click', () => {
+    if (st.mode === 'real') {
+      window.open('/api/device/shot?t=' + Date.now() + (st.serial ? '&serial=' + encodeURIComponent(st.serial) : ''), '_blank', 'noopener');
+      return;
+    }
+    const s = st.src || urlEl.value.trim();
+    if (!s) { hintEl.textContent = '还没有地址'; return; }
+    window.open(s, '_blank', 'noopener');
+  });
+
+  view.addEventListener('load', () => { setState('已加载', 'ok'); });
+  view.addEventListener('error', () => { setState('加载失败', 'err'); });
+
+  /* 真机档的两个入口：
+     1) 读真值 —— 直接在预览台把关键真值（WebView 视口、JS bridge、BLE、端侧模型）打出来，
+        不必跳走；接口和主界面右栏用的是同一套 /api/device/*。
+     2) 调试台 —— 跳到主界面右栏的完整调试区（能自由执行 JS、看全量 /state）。 */
+  const realOut = document.getElementById('realOut');
+  const factsBtn = document.getElementById('realFacts');
+  const dbgBtn = document.getElementById('realDbg');
+
+  async function realFacts() {
+    if (!realOut) return;
+    realOut.style.display = '';
+    realOut.textContent = '读取中…';
+    const lines = [];
+    const qs = st.serial ? '&serial=' + encodeURIComponent(st.serial) : '';
+    try {
+      const ev = await fetch('/api/device/cdp/eval', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          expr: 'JSON.stringify({title:document.title,viewport:[innerWidth,innerHeight],dpr:devicePixelRatio,nodes:document.querySelectorAll("*").length,bridge:(window.Android?Object.keys(window.Android):null)})',
+          serial: st.serial,
+        }),
+      }).then((r) => r.json());
+      if (ev.ok) {
+        let v = ev.value;
+        try { v = JSON.stringify(JSON.parse(v), null, 1); } catch (_) {}
+        lines.push('WebView：' + v);
+      } else {
+        lines.push('WebView：✗ ' + (ev.code || '') + ' ' + (ev.error || ''));
+      }
+    } catch (e) {
+      lines.push('WebView：✗ ' + e.message);
+    }
+
+    try {
+      const stt = await fetch('/api/device/diag?path=/state' + qs, { headers: { Accept: 'application/json' } }).then((r) => r.json());
+      const inf = await fetch('/api/device/diag?path=/info' + qs, { headers: { Accept: 'application/json' } }).then((r) => r.json());
+      if (stt.ok && stt.data) {
+        lines.push('运行态：BLE ' + (stt.data.bleConnected ? '已连接' : '未连接') + ' · 电量 ' + (stt.data.battery == null ? '—' : stt.data.battery + '%'));
+      }
+      if (inf.ok && inf.data) {
+        const i = inf.data;
+        lines.push('端侧/配置：翻译模型 ' + (i.mt_model_ready ? '✓ 就绪' : '✗ 未就绪' + (i.mt_model_err ? '（' + String(i.mt_model_err).slice(0, 50) + '）' : '')));
+      }
+      if (!stt.ok && !inf.ok) lines.push('应用内诊断口：不可用（这个 app 没内建，只有 CDP）');
+    } catch (e) {
+      lines.push('诊断口：✗ ' + e.message);
+    }
+
+    realOut.textContent = lines.join('\n');
+  }
+
+  if (factsBtn) factsBtn.addEventListener('click', realFacts);
+  if (dbgBtn) dbgBtn.addEventListener('click', () => {
+    const u = '/index.html?dbg=1' + (st.serial ? '&serial=' + encodeURIComponent(st.serial) : '');
+    const w = window.open(u, 'cvs-main');
+    if (!w) location.href = u;
+    else { try { w.focus(); } catch (_) {} }
+  });
+
+  window.addEventListener('resize', () => { if (!st.w || !st.h) apply(); });
+  window.addEventListener('beforeunload', () => { if (st.timer) clearTimeout(st.timer); });
+
+  /* 地址参数：?device=iphone|desktop|tablet|android|real & src=... & scale=0.75 & serial=... */
+  const q = new URLSearchParams(location.search);
+  if (q.get('serial')) st.serial = q.get('serial');
+  const d0 = q.get('device');
+  if (d0 && DEVICES[d0] !== undefined) pickDevice(d0);
+  else pickDevice('desktop');
+  const sc = Number(q.get('scale'));
+  if (sc === 0.75 || sc === 0.5 || sc === 1) st.scale = sc;
+  apply();
+
+  if (st.mode === 'real') realConnect();
+  else {
+    const s0 = q.get('src');
+    if (s0) load(s0);
+    else autoDetect();
+  }
+
+  // 供自检/自动化用（不是业务接口）
+  window.__pv = { st, apply, load, pickDevice, parseSize, realConnect, realOnce, realStartLive, realStopLive };
+})();
+</script>
+</body>
+</html>

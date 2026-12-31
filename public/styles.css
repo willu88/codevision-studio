@@ -1,0 +1,151 @@
+/* styles.css — 旧版界面（legacy.html）的基础样式
+ * 历史问题：这个文件在原交付包里根本不存在，而旧版 serveStatic 把所有缺失资源
+ * 都以 200 text/html 回退，于是「界面全无样式」却看不到任何 404。
+ * 这里补齐旧版外壳所需的最小样式，保证 /legacy.html 可用。
+ */
+:root{
+  --bg:#0f1115; --bg2:#151922; --bg3:#1b2030; --line:#252c3b;
+  --fg:#e6e9ef; --fg2:#9aa4b6; --fg3:#6b7688;
+  --acc:#4c8dff; --ok:#31c48d; --warn:#f0a44a; --err:#f0616d;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Cascadia Mono",monospace;
+  --sans:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font:14px/1.5 var(--sans)}
+
+/* ---------- 顶栏 ---------- */
+#topbar{
+  display:flex;align-items:center;gap:8px;padding:6px 10px;flex:0 0 auto;
+  background:var(--bg2);border-bottom:1px solid var(--line);
+}
+#topbar .brand{font-weight:600;margin-right:4px;white-space:nowrap}
+#menu{display:flex;gap:4px;flex-wrap:wrap}
+#topbar button{
+  font:13px var(--sans);color:var(--fg);background:var(--bg3);border:1px solid var(--line);
+  border-radius:6px;padding:5px 9px;cursor:pointer;white-space:nowrap;
+}
+#topbar button:hover{background:var(--line)}
+#topbar button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.tb-actions{display:flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:wrap}
+.tb-actions input{
+  width:230px;font:12px var(--mono);color:var(--fg);background:var(--bg);
+  border:1px solid var(--line);border-radius:6px;padding:5px 8px;outline:none;
+}
+.tb-actions input:focus{border-color:var(--acc)}
+.sep{width:1px;height:18px;background:var(--line);display:inline-block;margin:0 2px}
+#stat{font:12px var(--mono);color:var(--fg3);white-space:nowrap}
+
+/* ---------- 工具条 ---------- */
+#docbar{
+  display:flex;align-items:center;gap:10px;padding:4px 10px;flex:0 0 auto;
+  background:var(--bg2);border-bottom:1px solid var(--line);
+}
+#docbar .tabs,#docbar .win-btns{display:flex;align-items:center;gap:3px;flex-wrap:wrap}
+#docbar button{
+  font:12px var(--sans);color:var(--fg2);background:transparent;border:1px solid transparent;
+  border-radius:5px;padding:3px 7px;cursor:pointer;
+}
+#docbar button:hover{background:var(--bg3);color:var(--fg)}
+#docbar button.on{background:var(--bg3);color:var(--fg);border-color:var(--line)}
+#docbar .hint{font:11px var(--mono);color:var(--fg3);margin-left:6px}
+.win-btns{margin-left:auto}
+
+/* ---------- 页面 ---------- */
+#main{flex:1;display:flex;min-height:0;position:relative}
+.page{flex:1;display:grid;grid-template-columns:230px 1fr 260px;min-height:0}
+#pageCode{grid-template-columns:230px 1fr}
+#leftRail{
+  display:flex;flex-direction:column;gap:6px;padding:8px;min-height:0;
+  background:var(--bg2);border-right:1px solid var(--line);
+}
+#leftRail input{
+  font:12px var(--mono);color:var(--fg);background:var(--bg);border:1px solid var(--line);
+  border-radius:6px;padding:5px 8px;outline:none;
+}
+#leftRail input:focus{border-color:var(--acc)}
+#tree,#tree2{overflow:auto;flex:1;min-height:0;font-size:13px}
+#tree .row,#tree2 .row,#tree .file,#tree2 .file,#tree .dir,#tree2 .dir{
+  padding:2px 4px;border-radius:4px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#tree .row:hover,#tree2 .row:hover{background:var(--bg3)}
+#tree .row.on,#tree2 .row.on{background:color-mix(in srgb,var(--acc) 22%,transparent)}
+#cvHost,.cv-host{position:relative;overflow:hidden;background:
+  radial-gradient(circle at 20% 10%,#1a2233 0,var(--bg) 60%);min-width:0}
+#propRail{background:var(--bg2);border-left:1px solid var(--line);overflow:auto;padding:8px;min-height:0}
+.rail-t{font-size:12px;color:var(--fg2);margin-bottom:6px}
+#propBox{font-size:12px;color:var(--fg2);display:flex;flex-direction:column;gap:6px}
+#propBox label{display:flex;gap:6px;align-items:center}
+#propBox input,#propBox select{
+  flex:1;min-width:0;font:12px var(--mono);color:var(--fg);background:var(--bg);
+  border:1px solid var(--line);border-radius:5px;padding:3px 6px;outline:none;
+}
+#codeHost{position:relative;overflow:hidden;min-width:0;background:var(--bg)}
+.cv-hint{position:absolute;left:12px;top:10px;right:12px;font:12px var(--mono);color:var(--fg3);pointer-events:none}
+.cv-canvas{position:absolute;inset:0;overflow:hidden}
+.cv-hud{
+  position:absolute;left:10px;bottom:10px;font:11px var(--mono);color:var(--fg3);
+  background:rgba(15,17,21,.72);border-radius:6px;padding:4px 8px;pointer-events:none;
+}
+.cv-tips{
+  position:absolute;right:10px;bottom:10px;font:11px var(--mono);color:var(--fg3);
+  background:rgba(15,17,21,.72);border-radius:6px;padding:4px 8px;pointer-events:none;
+}
+
+/* ---------- 浮窗（wm.js） ---------- */
+#wmLayer,#dockLayer{position:fixed;inset:0;pointer-events:none;z-index:30}
+#wmLayer .wm,#dockLayer .wm{
+  position:absolute;pointer-events:auto;display:flex;flex-direction:column;min-width:240px;min-height:120px;
+  background:var(--bg2);border:1px solid var(--line);border-radius:10px;overflow:hidden;
+  box-shadow:0 18px 48px rgba(0,0,0,.5);
+}
+.wm-bar{
+  display:flex;align-items:center;gap:6px;padding:6px 8px;font-size:12px;color:var(--fg2);
+  background:var(--bg3);cursor:move;user-select:none;flex:0 0 auto;
+}
+.wm-title{font-weight:600;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wm-tabs{display:flex;gap:2px;margin-left:auto}
+.wm-tabs button,.wm-acts button{
+  font:11px var(--sans);color:var(--fg2);background:transparent;border:0;border-radius:4px;
+  padding:2px 5px;cursor:pointer;
+}
+.wm-tabs button:hover,.wm-acts button:hover{background:var(--line);color:var(--fg)}
+.wm-dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:0 0 auto}
+.wm-icon{opacity:.8}
+.wm-body{flex:1;min-height:0;overflow:auto;padding:8px;font-size:13px}
+.wm-rz{position:absolute;width:10px;height:10px;z-index:2}
+.wm-rz.e{right:0;top:12px;bottom:12px;width:6px;height:auto;cursor:ew-resize}
+.wm-rz.w{left:0;top:12px;bottom:12px;width:6px;height:auto;cursor:ew-resize}
+.wm-rz.n{top:0;left:12px;right:12px;height:6px;width:auto;cursor:ns-resize}
+.wm-rz.s{bottom:0;left:12px;right:12px;height:6px;width:auto;cursor:ns-resize}
+.wm-rz.ne{right:0;top:0;cursor:nesw-resize}
+.wm-rz.nw{left:0;top:0;cursor:nwse-resize}
+.wm-rz.se{right:0;bottom:0;cursor:nwse-resize}
+.wm-rz.sw{left:0;bottom:0;cursor:nesw-resize}
+
+/* ---------- 日志 / 结果 / 提示 ---------- */
+.log{font:11px/1.5 var(--mono);white-space:pre-wrap;word-break:break-all;color:var(--fg2)}
+.log .err,.err{color:var(--err)}
+.log .warn,.warn{color:var(--warn)}
+.log .ok{color:var(--ok)}
+.node{padding:2px 0}
+.prob,.sug{display:flex;gap:6px;padding:4px 0;border-bottom:1px solid var(--line);font-size:12px}
+.prob .t,.sug .t{font-weight:600;color:var(--fg)}
+.score{font:11px var(--mono);color:var(--fg3)}
+.empty{color:var(--fg3);font-size:12px;padding:8px 0}
+.danger{color:var(--err)}
+.hint{color:var(--fg3)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--fg3);font-weight:600}
+
+/* ---------- Toast ---------- */
+#toast{
+  position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);
+  max-width:70vw;padding:8px 14px;border-radius:8px;font-size:13px;
+  background:var(--bg3);color:var(--fg);border:1px solid var(--line);
+  opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:80;
+}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.err{border-color:var(--err);color:var(--err)}
+#toast.ok{border-color:var(--ok)}

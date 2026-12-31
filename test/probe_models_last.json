@@ -1,0 +1,30 @@
+{
+  "at": "2026-12-28T07:02:42.328Z",
+  "line": "tangyuan",
+  "rows": [
+    {
+      "model": "qwen2.5-coder:7b",
+      "ok": true,
+      "via": "json",
+      "ms": 5170,
+      "tools": "",
+      "verdict": "能走文本 JSON 通道，但工具名会编错（实测会写 list_files 之类）：靠 AgentLoop 的\"编错名纠正一轮\"修复"
+    },
+    {
+      "model": "qwen2.5:0.5b",
+      "ok": true,
+      "via": "json",
+      "ms": 7176,
+      "tools": "",
+      "verdict": "只能走文本 JSON 通道（带 tools 的请求不会返回 tool_calls）：AgentLoop 的\"通道二\"能接，SYSTEM 里的协议段必须保留"
+    },
+    {
+      "model": "phi3-mini-tools:latest",
+      "ok": true,
+      "via": "json",
+      "ms": 31937,
+      "tools": "",
+      "verdict": "能走文本 JSON 通道，但工具名会编错（实测会写 list_files 之类）：靠 AgentLoop 的\"编错名纠正一轮\"修复"
+    }
+  ]
+}

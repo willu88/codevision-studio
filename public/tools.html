@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CodeVision 工具台 — 画布 / 动效 / 依赖图</title>
+<link rel="stylesheet" href="/css/extra.css">
+<style>
+  :root{--bg:#0b0f14;--panel:#11161d;--line:#222b36;--fg:#e6edf3;--dim:#8b949e;--acc:#4ea1ff}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Microsoft YaHei",system-ui,sans-serif}
+  #tb{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+  #tb .brand{font-weight:600;margin-right:8px}
+  #tb button{background:#1b2430;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer}
+  #tb button.on{background:var(--acc);border-color:var(--acc);color:#06121f}
+  #tb .sp{flex:1}
+  .pane{display:none;height:calc(100% - 47px)}
+  .pane.on{display:flex}
+  /* 画布 */
+  #paneCanvas{flex-direction:column}
+  #cvBar{display:flex;gap:6px;align-items:center;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+  #cvBar button,#cvBar input{background:#1b2430;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 9px;cursor:pointer}
+  #cvBar .sep{width:1px;height:18px;background:var(--line);margin:0 4px}
+  #cvBody{flex:1;display:flex;min-height:0}
+  #cvHost{flex:1;position:relative;overflow:hidden;background:#0b0f14}
+  #prop{width:230px;border-left:1px solid var(--line);background:var(--panel);padding:10px;overflow:auto}
+  #prop h4{margin:0 0 8px;font-size:12px;color:var(--dim);font-weight:500}
+  #prop label{display:block;font-size:12px;color:var(--dim);margin:8px 0 2px}
+  #prop input,#prop textarea{width:100%;background:#0b0f14;color:var(--fg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;font:12px monospace}
+  #prop .pbtn{flex:1;min-width:64px;background:#1b2430;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px 8px;cursor:pointer;font-size:12px}
+  #prop .pbtn:hover{background:#22303f}
+  #prop .pbtn.del{background:#3d1d1d;color:#ffb4b4;border-color:#6b2b2b}
+  /* 动效 */
+  #paneVv{flex-direction:column}
+  #vvHost{flex:1;overflow:auto;padding:10px}
+  /* 依赖图 */
+  #paneGraph{flex-direction:row;min-height:0}
+  #gList{width:320px;border-right:1px solid var(--line);background:var(--panel);overflow:auto;padding:8px}
+  #gList .gi{padding:4px 6px;border-radius:5px;cursor:pointer;font:12px monospace;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #gList .gi:hover{background:#1b2430}
+  #gList .gi.on{background:#1f6feb}
+  #gList .gi b{color:var(--dim);font-weight:400}
+  #gMain{flex:1;overflow:auto;padding:12px}
+  #gMain h3{margin:0 0 10px;font-size:14px}
+  #gMain .sec{margin:0 0 14px}
+  #gMain .sec-t{font-size:12px;color:var(--dim);margin-bottom:4px}
+  #gMain .ln{font:12px monospace;padding:2px 0;cursor:pointer;color:#9ecbff}
+  #gMain .ln:hover{text-decoration:underline}
+  .warn{background:#3d2b00;border:1px solid #6b4d00;color:#ffcf6b;padding:8px 10px;border-radius:6px;font-size:12px;margin-bottom:12px}
+  .muted{color:var(--dim);font-size:12px}
+</style>
+</head>
+<body>
+<div id="tb">
+  <span class="brand">🛠 CodeVision 工具台</span>
+  <button data-tab="canvas" class="on">🎨 画布</button>
+  <button data-tab="vv">🎬 动效</button>
+  <button data-tab="graph">🕸 依赖图</button>
+  <span class="sp"></span>
+  <button id="btnBack">← 返回工作台</button>
+</div>
+
+<!-- 画布 -->
+<section id="paneCanvas" class="pane on">
+  <div id="cvBar">
+    <button data-tool="select" title="选择">↖ 选择</button>
+    <button data-tool="hand" title="抓手">✋ 抓手</button>
+    <span class="sep"></span>
+    <button data-add="rect">▭ 矩形</button>
+    <button data-add="text">T 文本</button>
+    <button data-add="html">&lt;/&gt; HTML</button>
+    <button data-add="image">🖼 图片</button>
+    <button data-add="frame">📱 手机画框</button>
+    <span class="sep"></span>
+    <button data-tool="connect">🔗 连线</button>
+    <button id="cvUndo">↶</button>
+    <button id="cvRedo">↷</button>
+    <button id="cvDel">🗑</button>
+    <span class="sep"></span>
+    <button id="cvIn">＋</button>
+    <button id="cvOut">－</button>
+    <button id="cvFit">适应</button>
+    <span class="sep"></span>
+    <button id="cvCopy">复制</button>
+    <button id="cvPaste">粘贴</button>
+    <button id="cvTop">置顶</button>
+    <button id="cvBottom">置底</button>
+    <span class="sep"></span>
+    <button id="cvSave">保存草稿</button>
+    <button id="cvJSON">导出 JSON</button>
+    <button id="cvPNG">导出 PNG</button>
+    <button id="cvClear">清空</button>
+    <span id="cvInfo" class="muted"></span>
+  </div>
+  <div id="cvBody">
+    <div id="cvHost"></div>
+    <aside id="prop"><h4>属性</h4><div id="propBox" class="muted">在画布上选中一个元素</div></aside>
+  </div>
+</section>
+
+<!-- 动效 -->
+<section id="paneVv" class="pane">
+  <div id="vvHost"></div>
+</section>
+
+<!-- 依赖图 -->
+<section id="paneGraph" class="pane">
+  <div id="gList"></div>
+  <div id="gMain"><div class="muted">读取中…</div></div>
+</section>
+
+<script src="/js/canvas.js"></script>
+<script src="/js/videoviz.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (s, r) => (r || document).querySelector(s);
+  const api = async (url, opt) => {
+    const r = await fetch(url, Object.assign({ headers: { 'Content-Type': 'application/json' } }, opt || {}));
+    const t = await r.text();
+    let d = null; try { d = t ? JSON.parse(t) : null; } catch (_) { d = { raw: t }; }
+    if (!r.ok) throw new Error((d && (d.error || d.message)) || ('HTTP ' + r.status));
+    return d;
+  };
+
+  // ---------- 标签切换 ----------
+  const panes = { canvas: '#paneCanvas', vv: '#paneVv', graph: '#paneGraph' };
+  let cur = 'canvas';
+  const inited = {};
+  function show(tab) {
+    cur = tab;
+    document.querySelectorAll('#tb [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+    Object.keys(panes).forEach(k => $(panes[k]).classList.toggle('on', k === tab));
+    if (!inited[tab]) { inited[tab] = true; if (tab === 'vv') initVv(); if (tab === 'graph') initGraph(); }
+    if (tab === 'canvas' && canvas) { canvas.destroy && canvas._resize && canvas._resize(); }
+  }
+  document.querySelectorAll('#tb [data-tab]').forEach(b => b.onclick = () => show(b.dataset.tab));
+  $('#btnBack').onclick = () => { location.href = '/index.html'; };
+
+  // ---------- 画布 ----------
+  let canvas = null;
+  const DRAFT = 'cvs.canvas.draft';
+  if (window.CVS && CVS.CanvasEngine) {
+    canvas = new CVS.CanvasEngine($('#cvHost'), {
+      // 注意：引擎在构造函数里就会回调一次 onChange/onSelect，那一刻 canvas 还没赋值，
+      // 所以两个回调都只能用手上的参数，不能回头读 canvas（否则首屏就抛 null.doc）
+      onSelect: (ids) => renderProp(ids),
+      onChange: (doc) => {
+        if (!doc) return;
+        $('#cvInfo').textContent = `元素 ${doc.nodes.length} · 连线 ${doc.edges.length}`;
+      },
+    });
+    try { const d = localStorage.getItem(DRAFT); if (d) canvas.loadJSON(d); } catch (_) {}
+    setInterval(() => { try { localStorage.setItem(DRAFT, canvas.toJSON()); } catch (_) {} }, 5000);
+    window.addEventListener('beforeunload', () => { try { localStorage.setItem(DRAFT, canvas.toJSON()); } catch (_) {} });
+
+    document.querySelectorAll('#cvBar [data-tool]').forEach(b => b.onclick = () => canvas.setTool(b.dataset.tool));
+    document.querySelectorAll('#cvBar [data-add]').forEach(b => b.onclick = () => {
+      const t = b.dataset.add;
+      const d = (CVS.NODE_DEFAULTS && CVS.NODE_DEFAULTS[t]) || {};
+      // 放一个错开的位置，避免连点几次全叠在一起看不清
+      const k = canvas.doc.nodes.length;
+      const node = canvas.addNode({
+        type: t,
+        x: 60 + (k % 5) * 40,
+        y: 60 + Math.floor(k / 5) * 40,
+        w: d.w, h: d.h, fill: d.fill, stroke: d.stroke, label: d.label,
+      });
+      // 加完就选中：新手点了"矩形"下一步必然是想改它，不该再让他们去猜怎么选中
+      if (node) { canvas.select([node.id]); renderProp([node.id]); }
+    });
+    $('#cvUndo').onclick = () => canvas.undo();
+    $('#cvRedo').onclick = () => canvas.redo();
+    $('#cvDel').onclick = () => canvas.deleteSelected();
+    $('#cvIn').onclick = () => canvas.zoomBy(1.2);
+    $('#cvOut').onclick = () => canvas.zoomBy(1 / 1.2);
+    $('#cvFit').onclick = () => canvas.fit();
+    $('#cvSave').onclick = () => { localStorage.setItem(DRAFT, canvas.toJSON()); toast('已保存到浏览器草稿'); };
+    $('#cvCopy').onclick = () => { canvas.copy(); toast('已复制，点「粘贴」放到画布'); };
+    $('#cvPaste').onclick = () => { canvas.paste(); };
+    $('#cvTop').onclick = () => {
+      const arr = canvas.doc.nodes, ids = [...canvas.sel];
+      if (ids.length) { ids.forEach(id => { const i = arr.findIndex(n => n.id === id); if (i >= 0) arr.push(arr.splice(i, 1)[0]); }); canvas._pushHistory(); }
+    };
+    $('#cvBottom').onclick = () => {
+      const arr = canvas.doc.nodes, ids = [...canvas.sel];
+      if (ids.length) { ids.forEach(id => { const i = arr.findIndex(n => n.id === id); if (i >= 0) arr.unshift(arr.splice(i, 1)[0]); }); canvas._pushHistory(); }
+    };
+    $('#cvJSON').onclick = () => download(canvas.toJSON(), 'canvas.json', 'application/json');
+    $('#cvPNG').onclick = () => {
+      const c = canvas.canvas;
+      if (!c) return toast('画布还没准备好');
+      const a = document.createElement('a');
+      a.href = c.toDataURL('image/png');
+      a.download = 'canvas.png';
+      a.click();
+      toast('已导出 canvas.png（当前视图）');
+    };
+    $('#cvClear').onclick = () => { if (confirm('清空画布？')) { canvas.doc = { nodes: [], edges: [], meta: { name: 'page' } }; canvas._pushHistory(); renderProp([]); } };
+    $('#cvInfo').textContent = `元素 ${canvas.doc.nodes.length} · 连线 ${canvas.doc.edges.length}`;
+  } else {
+    $('#cvHost').innerHTML = '<div style="padding:20px" class="muted">canvas.js 未加载</div>';
+  }
+
+  /* 属性面板：旧版的「选中就能改」要保住——位置尺寸、标签/HTML、配色、圆角、字号，
+     再加复制/置顶/置底/删除，改完立刻能看见，不用记命令 */
+  function renderProp(ids) {
+    const box = $('#propBox');
+    if (!canvas) { box.className = 'muted'; box.textContent = '在画布上选中一个元素'; return; }
+    const id = (ids && ids.length) ? [...ids][0] : (canvas.sel ? [...canvas.sel][0] : null);
+    if (!id) { box.className = 'muted'; box.textContent = '在画布上选中一个元素'; return; }
+    const n = canvas.doc.nodes.find(x => x.id === id);
+    if (!n) { box.className = 'muted'; box.textContent = '未选中'; return; }
+    box.className = '';
+    const escAttr = (v) => String(v === undefined || v === null ? '' : v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    const inp = (k, type, ph) => `<input data-k="${k}" type="${type || 'text'}" value="${escAttr(n[k])}"${ph ? ` placeholder="${ph}"` : ''}>`;
+    const two = (a, b) => `<div style="display:flex;gap:6px">${a}${b}</div>`;
+    box.innerHTML = `<div class="muted" style="font-size:11px">类型 ${escAttr(n.type || '-')} · ${escAttr(n.id)}</div>`
+      + '<label>位置 X / Y</label>' + two(inp('x', 'number'), inp('y', 'number'))
+      + '<label>尺寸 W / H</label>' + two(inp('w', 'number'), inp('h', 'number'))
+      + (n.type === 'html'
+        ? '<label>HTML 代码（也可双击元素改）</label><textarea data-k="code" rows="4">' + escAttr(n.code || '') + '</textarea>'
+        : '<label>显示文字</label>' + inp('label'))
+      + '<label>填充色 / 边框色</label>' + two(inp('fill'), inp('stroke'))
+      + '<label>文字色 / 字号</label>' + two(inp('color'), inp('size', 'number'))
+      + '<label>圆角</label>' + inp('radius', 'number')
+      + (n.type === 'image' ? '<label>图片地址</label>' + inp('src') : '')
+      + `<div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap">
+           <button data-act="dup" class="pbtn">复制</button>
+           <button data-act="top" class="pbtn">置顶</button>
+           <button data-act="bottom" class="pbtn">置底</button>
+           <button data-act="del" class="pbtn del">删除</button>
+         </div>`;
+    box.querySelectorAll('[data-k]').forEach(inp => {
+      const commit = () => {
+        const k = inp.dataset.k;
+        const num = ['x', 'y', 'w', 'h', 'size', 'radius'].includes(k);
+        const v = num ? Number(inp.value || 0) : inp.value;
+        canvas.updateNode(id, { [k]: v });
+      };
+      inp.onchange = commit;
+      if (inp.tagName === 'INPUT') inp.oninput = () => { if (inp.type === 'number') commit(); };
+    });
+    box.querySelectorAll('[data-act]').forEach(b => {
+      b.onclick = () => {
+        const a = b.dataset.act;
+        const arr = canvas.doc.nodes;
+        const i = arr.indexOf(n);
+        if (a === 'del') canvas.deleteSelected();
+        else if (a === 'dup') { canvas.copy(); canvas.paste(); }
+        else if (a === 'top') { if (i >= 0) { arr.push(arr.splice(i, 1)[0]); canvas._pushHistory(); } }
+        else if (a === 'bottom') { if (i >= 0) { arr.unshift(arr.splice(i, 1)[0]); canvas._pushHistory(); } }
+      };
+    });
+  }
+
+  // ---------- 动效 ----------
+  function initVv() {
+    const host = $('#vvHost');
+    if (window.VideoViz && typeof VideoViz.mount === 'function') {
+      try { VideoViz.mount(host); } catch (e) { host.innerHTML = '<div class="warn">动效模块启动失败：' + e.message + '</div>'; }
+    } else {
+      host.innerHTML = '<div class="warn">videoviz.js 未加载，动效时间轴不可用</div>';
+    }
+  }
+
+  // ---------- 依赖图 ----------
+  let gData = null, gSel = null;
+  async function initGraph() {
+    const list = $('#gList'), main = $('#gMain');
+    try { gData = await api('/api/graph'); } catch (e) {
+      main.innerHTML = '<div class="warn">读取依赖图失败：' + e.message + '<br>请先在工作台里打开一个项目。</div>';
+      return;
+    }
+    const nodes = gData.nodes || [], edges = gData.edges || [];
+    const inMap = new Map(), outMap = new Map();
+    edges.forEach(e => {
+      if (e.external) return;
+      if (!outMap.has(e.from)) outMap.set(e.from, []);
+      outMap.get(e.from).push(e);
+      if (!inMap.has(e.to)) inMap.set(e.to, []);
+      inMap.get(e.to).push(e);
+    });
+    const touched = nodes.filter(n => (outMap.get(n.id) || []).length || (inMap.get(n.id) || []).length);
+    const rest = nodes.length - touched.length;
+    list.innerHTML = `<div class="muted" style="padding:4px 6px">${gData.root || ''} · 文件 ${nodes.length} · 有依赖 ${touched.length} · 孤立 ${rest}</div>`
+      + touched.map(n => `<div class="gi" data-id="${n.id}"><b>${n.ext || ''}</b> ${n.id}</div>`).join('');
+    list.querySelectorAll('.gi').forEach(el => el.onclick = () => { pick(el.dataset.id); });
+    if (touched.length) pick(touched[0].id); else main.innerHTML = '<div class="muted">该项目没有文件间的依赖关系</div>';
+
+    function pick(id) {
+      gSel = id;
+      list.querySelectorAll('.gi').forEach(el => el.classList.toggle('on', el.dataset.id === id));
+      const out = (outMap.get(id) || []), inn = (inMap.get(id) || []);
+      const cyc = (gData.cycles || []).filter(c => c.includes(id));
+      main.innerHTML = `<h3>${id}</h3>`
+        + (cyc.length ? `<div class="warn">⚠ 循环依赖：${cyc.map(c => c.join(' → ')).join('<br>')}</div>` : '')
+        + `<div class="sec"><div class="sec-t">它依赖（${out.length}）</div>${out.map(e => `<div class="ln" data-id="${e.to}">${e.missing ? '❓ ' : ''}${e.dynamic ? '⚡ ' : ''}${e.to}</div>`).join('') || '<span class="muted">无</span>'}</div>`
+        + `<div class="sec"><div class="sec-t">被谁依赖（${inn.length}）</div>${inn.map(e => `<div class="ln" data-id="${e.from}">${e.from}</div>`).join('') || '<span class="muted">无</span>'}</div>`;
+      main.querySelectorAll('.ln').forEach(el => el.onclick = () => pick(el.dataset.id));
+    }
+  }
+
+  // ---------- 提示 ----------
+  function download(text, name, mime) {
+    const blob = new Blob([text], { type: mime || 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  }
+
+  let toastEl = null;
+  function toast(msg) {
+    if (!toastEl) {
+      toastEl = document.createElement('div');
+      toastEl.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f6feb;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;z-index:9';
+      document.body.appendChild(toastEl);
+    }
+    toastEl.textContent = msg;
+    clearTimeout(toastEl._t);
+    toastEl._t = setTimeout(() => { toastEl.style.display = 'none'; }, 1800);
+    toastEl.style.display = '';
+  }
+
+  // 供本页自测/排障用：控制台里 __tools.canvas 就是画布引擎
+  window.__tools = { get canvas() { return canvas; }, renderProp };
+  // 支持 ?tab=vv 直接打开
+  const q = new URLSearchParams(location.search).get('tab');
+  if (q && panes[q]) show(q);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CodeVision — 打开 · 运行 · 体检</title>
+  <link rel="stylesheet" href="/ui/base.css?v=2.6.21">
+  <style>
+    /* 首页：三步开始 + 下方「使用说明」文档（默认折叠，需要时展开；不折叠时也只占一行） */
+    #center{overflow-y:auto}
+    .welcome{max-width:1000px !important;margin:3vh auto 0 !important;padding:0 24px 34px}
+    .doc{margin-top:24px;padding-top:14px;border-top:1px solid var(--line);text-align:left}
+    .docfold{background:var(--bg2);border:1px solid var(--line);border-radius:10px}
+    .docfold>summary{cursor:pointer;padding:10px 14px;font-size:13px;color:var(--fg);list-style:none;line-height:1.55}
+    .docfold>summary::-webkit-details-marker{display:none}
+    .docfold>summary::before{content:'▸';color:var(--acc);font-size:12px;margin-right:7px}
+    .docfold[open]>summary::before{content:'▾'}
+    .docfold>summary .dtitle{font-weight:600;white-space:nowrap;margin-right:8px}
+    .docfold>summary .dhint{font-size:12px;color:var(--fg3)}
+    .docbody{padding:2px 15px 18px;border-top:1px solid var(--line)}
+    .docbody h4{font-size:12.5px;color:#8fb2e8;margin:14px 0 6px;letter-spacing:.2px}
+    .flow{margin:0;padding-left:18px;font-size:12.5px;line-height:1.75;color:var(--fg2)}
+    .flow b{color:var(--fg)}
+    .flow .s{color:var(--fg3)}
+    .tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+    .tbl tr{border-bottom:1px solid var(--line)}
+    .tbl th{width:132px;text-align:left;font-weight:500;color:var(--fg3);padding:6px 10px 6px 0;vertical-align:top;white-space:nowrap}
+    .tbl td{padding:6px 0;color:var(--fg2);vertical-align:top}
+    .tbl td b{color:var(--fg);font-weight:600}
+    .keys{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--fg3);margin-top:2px}
+    .keys .k{color:var(--fg2)}
+  </style>
+</head>
+<body>
+  <header id="top">
+    <div class="brand"><span class="dot"></span>CodeVision</div>
+
+    <button id="btnOpen" class="btn primary" title="Ctrl+O">📂 打开文件夹</button>
+    <button id="btnRun" class="btn" title="启动项目脚本">▶ 运行</button>
+    <button id="btnHealth" class="btn" title="检查跑不起来的常见原因">🩺 体检</button>
+    <button id="btnPreview" class="btn" title="按手机尺寸看页面（独立窗口，可和代码并排）">📲 预览</button>
+    <button id="btnDebugDesk" class="btn primary" title="真机 + CDP + 日志 + 诊断，一屏调完（F2）">🔧 调试</button>
+    <button id="btnEditDesk" class="btn primary" title="边看真机边改代码，保存即刻生效（F3）">✏️ 编辑</button>
+    <button id="btnPack" class="btn primary" title="出包台：真机测试包先过闸门，再编译、再推送（F4）">📦 出包</button>
+
+    <div class="proj">
+      <span id="projName">未打开项目</span>
+      <span id="projPath" class="muted"></span>
+    </div>
+
+    <div class="spacer"></div>
+    <input id="manualPath" placeholder="或粘贴绝对路径后回车" spellcheck="false">
+    <a class="link" href="/legacy.html" title="保留的旧版界面">旧版</a>
+  </header>
+
+  <main id="main">
+    <aside id="side">
+      <div class="side-h">
+        <span>项目文件</span>
+        <button id="btnRefresh" class="mini" title="刷新">⟳</button>
+      </div>
+      <div id="tree" class="tree"></div>
+    </aside>
+
+    <section id="center">
+      <div id="welcome" class="welcome">
+        <h1>三步开始</h1>
+        <ol>
+          <li><b>打开文件夹</b> — 选包含 <code>package.json</code> 的那一层</li>
+          <li><b>运行</b> — 工具自动挑空闲端口、起进程、抓日志</li>
+          <li><b>体检</b> — 跑不起来时先点这里，它会告诉你缺什么、怎么补</li>
+        </ol>
+        <div id="recent" class="recent"></div>
+
+        <div id="guide" class="doc">
+          <details class="docfold">
+            <summary><span class="dtitle">使用说明</span><span class="dhint">一个项目从打开到出包的操作流程 · 点开看，平时折着不占地方</span></summary>
+            <div class="docbody">
+
+              <h4>主流程：五步走完一个项目</h4>
+              <ol class="flow">
+                <li><b>打开项目</b> —— 三选一：把项目文件夹拖到窗口顶部那条「把项目文件夹拖到这里」上；或点左上「📂 打开文件夹」（<kbd>Ctrl+O</kbd>）；或把绝对路径粘到右上输入框回车。<span class="s">要同时开几个项目，用编辑台/调试台里的「＋ 项目」，一行一个标签。</span></li>
+                <li><b>跑起来</b> —— 点「▶ 运行」。工具自己挑空闲端口、起进程，stdout/stderr 实时进右侧「运行」面板；面板里出现地址就说明起来了。</li>
+                <li><b>跑不起来</b> —— 按这个顺序看：<kbd>🩺 体检</kbd>（缺 Node 版本 / 依赖 / 可运行脚本 / 端口占用 / 目录结构，逐条给补法）→「修复建议」（只给确定性可修的 3 条，先看 diff 再应用，可撤销）→ 运行日志 → 「换个端口重启」。</li>
+                <li><b>改与验</b> —— 左树点文件在中间改，<kbd>Ctrl+S</kbd> 保存后立即静态检查，问题列在编辑区下方，点一条跳到出错行。要看像素级效果就进「✏️ 编辑（F3）」，在真机尺寸模拟里改，保存即生效。</li>
+                <li><b>出包</b> —— 「📦 出包（F4）」：先检测项目类型，再过闸门（它先列出包内诊断口 / 端口 / 日志开关，你同意才编），然后构建、装到手机。</li>
+              </ol>
+
+              <h4>分模块速查</h4>
+              <table class="tbl">
+                <tr><th>打开项目</th><td>拖放条 / 「📂 打开文件夹」/ 粘路径 三种入口等价；最近项目点一下也能开。打开的每个项目各占一块文件树，切换标签不动磁盘上的文件。</td></tr>
+                <tr><th>运行</th><td>自动挑空闲端口；端口被占点「换个端口重启」；日志面板保留最近输出，退出码也会标出来。</td></tr>
+                <tr><th>体检</th><td>跑不起来先点它。结论分「正常 / 注意 / 错误」三档，每条都写清缺什么、怎么补，能自动补的给按钮。</td></tr>
+                <tr><th>修复建议</th><td>只列 3 条可以确定性修的问题，带 diff 预览；点「应用这条」才写盘，写错可一键撤销。</td></tr>
+                <tr><th>看懂代码</th><td>本篇导读 / 仓库地图 / 粘报错定位。只把相关符号带进上下文，省 token。</td></tr>
+                <tr><th>调试（F2）</td><td>真机画面 + CDP 执行 JS + 日志 + App 自带诊断口，一屏调完，不用切工具。</td></tr>
+                <tr><th>编辑（F3）</td><td>真机尺寸模拟里直接改排版与代码；改完先在模拟里核验，确认对了再出包，省掉反复打包安装。</td></tr>
+                <tr><th>预览</th><td>按手机或桌面尺寸开独立窗口看页面，能和代码并排比对。</td></tr>
+                <tr><th>出包（F4）</th><td>检测项目类型 → 过闸门（人工同意）→ 构建 → 装到手机；构建日志与产物路径留在「编译打包」面板。</td></tr>
+                <tr><th>接入其他 AI</th><td>点「复制客户端配置」（stdio 片段）或「复制一句话指令」（直接粘给任意 AI 对话框），别的 AI 就能调用「看懂 / 只修 3 条 / 跑起来」；「自测连接」当场验证链路。所有写盘仍要你点确认。</td></tr>
+                <tr><th>算力线路</td><td>本地网关 / 本机 Ollama / 云端预留，一次只走一条。地址与端口只存在本机配置里，界面上不显示。</td></tr>
+              </table>
+
+              <h4>快捷键</h4>
+              <div class="keys">
+                <span><kbd>Ctrl+O</kbd> 打开项目</span>
+                <span><kbd>Ctrl+S</kbd> 保存</span>
+                <span><kbd>Ctrl+Shift+R</kbd> 体检</span>
+                <span><kbd>Ctrl+Shift+L</kbd> 重新检查（编辑台）</span>
+                <span><kbd>F2</kbd> 调试台</span>
+                <span><kbd>F3</kbd> 编辑台</span>
+                <span><kbd>F4</kbd> 出包台</span>
+                <span><kbd>Ctrl+Enter</kbd> 生成 AI 提案</span>
+              </div>
+
+              <h4>数据放在哪</h4>
+              <div class="keys">
+                <span class="k">最近项目、窗口位置、运行日志、本机接入配置：</span>
+                <span><code>%LOCALAPPDATA%\CodeVision</code></span>
+              </div>
+
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <div id="editorWrap" class="hidden">
+        <div id="filebar">
+          <span id="fileName" class="fname">—</span>
+          <span id="dirty" class="dirty hidden">●未保存</span>
+          <div class="spacer"></div>
+          <span id="langBadge" class="badge"></span>
+          <button id="btnSave" class="btn small">保存 <kbd>Ctrl+S</kbd></button>
+        </div>
+        <textarea id="editor" spellcheck="false" autocomplete="off"></textarea>
+        <div id="diag" class="diag hidden"></div>
+      </div>
+    </section>
+
+    <aside id="right">
+      <div class="panel">
+        <div class="panel-h"><span>修复建议</span><span id="planState" class="badge">—</span></div>
+        <div class="panel-b">
+          <div id="planList" class="checks"><div class="muted pad">打开项目后自动检查</div></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-h"><span>运行</span><span id="runState" class="badge">未运行</span></div>
+        <div class="panel-b">
+          <div class="row">
+            <label>脚本</label>
+            <select id="runScript"></select>
+          </div>
+          <div class="row">
+            <label>端口</label>
+            <input id="runPort" type="number" min="1" max="65500" placeholder="自动">
+            <button id="btnRunGo" class="btn small primary">启动</button>
+            <button id="btnRunStop" class="btn small" disabled>停止</button>
+          </div>
+          <div id="runUrl" class="url hidden"></div>
+          <div id="runHints" class="hints"></div>
+          <pre id="runLog" class="log"></pre>
+        </div>
+      </div>
+
+      <div class="panel" id="devPanel">
+        <div class="panel-h"><span>真机画面</span><span id="dvState" class="badge">未连接</span></div>
+        <div class="panel-b">
+          <div id="dvMeta" class="muted small">插上手机、开「USB 调试」后点右侧「连」。</div>
+          <div id="dvStage" class="dv-stage" style="display:none">
+            <img id="dvShot" alt="真机画面" />
+          </div>
+          <div class="row">
+            <button id="dvConnect" class="btn small">连</button>
+            <button id="dvLive" class="btn small" disabled>实时</button>
+            <button id="dvOnce" class="btn small" disabled>抓一帧</button>
+            <button id="dvOpen" class="btn small" disabled>大窗</button>
+          </div>
+          <div id="dvHint" class="muted small"></div>
+
+          <details id="dvDbgBox" class="dv-dbg" open>
+            <summary>真机调试 <span id="dvDbgState" class="badge">关</span></summary>
+            <div class="dv-dbg-b">
+              <div class="row">
+                <button id="dvDbgFacts" class="btn small" disabled>读真值</button>
+                <button id="dvDbgSnap" class="btn small" disabled>看状态</button>
+                <button id="dvDbgClear" class="btn small">清屏</button>
+              </div>
+              <div class="row">
+                <input id="dvDbgExpr" class="dv-dbg-in" type="text" placeholder="JS 表达式，如 document.title" disabled />
+                <button id="dvDbgRun" class="btn small" disabled>执行</button>
+              </div>
+              <pre id="dvDbgOut" class="dv-dbg-out">（点「读真值」：一次读页面尺寸、节点数、app 自身状态）</pre>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-h"><span>体检</span><span id="healthState" class="badge">未检查</span></div>
+        <div class="panel-b">
+          <div id="healthList" class="checks"><div class="muted pad">点顶部「🩺 体检」开始</div></div>
+          <pre id="fixLog" class="log hidden"></pre>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-h"><span>看懂代码</span><span id="kwState" class="badge">—</span></div>
+        <div class="panel-b">
+          <div class="row">
+            <button id="kwBrief" class="btn small">本篇导读</button>
+            <button id="kwMap" class="btn small">仓库地图</button>
+          </div>
+          <div id="kwBox" class="kwbox"><div class="muted small pad">打开文件后点「本篇导读」；把报错粘到下面再点「定位」。</div></div>
+          <input id="kwQ" class="wide" placeholder="要问什么？例：登录是怎么校验的">
+          <div class="row">
+            <button id="kwPick" class="btn small">挑出相关代码</button>
+            <span class="muted small">省 token：只带相关 8 个符号</span>
+          </div>
+          <textarea id="kwStack" class="goal" spellcheck="false" placeholder="把报错整段粘进来（含 at xxx (file:line:col)）"></textarea>
+          <div class="row"><button id="kwLocate" class="btn small primary">定位报错</button></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-h"><span>接入其他 AI</span><span id="mcpState" class="badge">检查中</span></div>
+        <div class="panel-b">
+          <div class="muted small">把「看懂 / 只修 3 条 / 跑起来」交给别的 AI 用，写盘仍要你确认。</div>
+          <div class="row">
+            <button id="mcpCopy" class="btn small primary">复制客户端配置</button>
+            <button id="mcpPrompt" class="btn small primary">复制一句话指令</button>
+            <button id="mcpTest" class="btn small">自测连接</button>
+            <button id="mcpCurl" class="btn small">复制自检命令</button>
+            <button id="mcpReload" class="mini" title="刷新">⟳</button>
+          </div>
+          <div id="mcpBox" class="rwbox"><div class="muted small pad">读取中…</div></div>
+          <div id="mcpTestOut" class="rwbox hidden"></div>
+
+          <div class="line-h">唤醒智能体（外部客户端）</div>
+          <div id="wakeList" class="lines"><div class="muted small pad">读取中…</div></div>
+          <div id="wakeOut" class="rwbox hidden"></div>
+
+          <div class="line-h">算力线路（一次只走一条）</div>
+          <div id="lineList" class="lines"><div class="muted small pad">探测中…</div></div>
+          <div id="kaLine" class="muted small"></div>
+          <div class="row">
+            <button id="lineProbe" class="btn small">重新探测</button>
+            <button id="lineTyOn" class="btn small primary">测本地网关</button>
+            <button id="lineCloudTest" class="btn small">测云端</button>
+          </div>
+          <div id="lineOut" class="rwbox hidden"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-h"><span>AI 改写</span><span id="rwState" class="badge">检查中</span></div>
+        <div class="panel-b">
+          <div class="row">
+            <input id="rwFile" placeholder="相对路径，如 server/routes/api.js">
+            <button id="rwUseCur" class="btn small">用当前文件</button>
+          </div>
+          <textarea id="rwGoal" class="goal" placeholder="想让它做什么？例：把 handle() 拆成解析和保存两步，并补上入参校验（Ctrl+Enter 生成）"></textarea>
+          <div class="row">
+            <button id="rwGen" class="btn small primary">生成提案</button>
+            <span id="rwCfg" class="muted small"></span>
+          </div>
+          <div id="rwBox" class="rwbox hidden"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-h"><span>编译打包</span><span id="cpState" class="badge">未开始</span></div>
+        <div class="panel-b">
+          <div class="muted small">把写好的程序变成能装手机（APK）、能双击（EXE）的东西。先点「检测」，它认你的项目类型。</div>
+          <div class="row">
+            <select id="cpPreset" class="wide"></select>
+            <button id="cpScan" class="btn small">检测</button>
+          </div>
+          <div class="row">
+            <button id="cpRun" class="btn small primary">开始构建</button>
+            <button id="cpStop" class="btn small">停止</button>
+            <button id="cpInstall" class="btn small">装到手机</button>
+          </div>
+          <div id="cpHint" class="muted small pad"></div>
+          <div id="cpDiag" class="hidden"></div>
+          <pre id="cpLog" class="logbox hidden"></pre>
+          <div id="cpArts" class="rwbox hidden"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-h"><span>开发者工具</span><span id="dtState" class="badge">待命</span></div>
+        <div class="panel-b">
+          <div class="muted small">旧版里能用的重工具都搬到这里了：全局搜索 / 代码地图 / 跑测试 / 审计问题 / 画布 / 动效 / 依赖图。全部只读或只画草稿，不会改你的代码。</div>
+          <div class="row">
+            <input id="dtQuery" class="wide" placeholder="搜什么？比如 handleError">
+            <button id="dtFind" class="btn small">全局搜索</button>
+          </div>
+          <div class="row">
+            <button id="dtMap" class="btn small">代码地图</button>
+            <button id="dtTest" class="btn small">跑测试</button>
+            <button id="dtAudit" class="btn small">审计问题</button>
+          </div>
+          <div class="row">
+            <button id="dtGraph" class="btn small">依赖图</button>
+            <button id="dtCanvas" class="btn small">画布</button>
+            <button id="dtVv" class="btn small">动效</button>
+          </div>
+          <div class="row">
+            <button id="dtSign" class="btn small">签名与上架</button>
+            <button id="dtKey" class="btn small">生成密钥库</button>
+            <button id="dtSignApk" class="btn small">签名 APK</button>
+          </div>
+          <div class="row">
+            <button id="dtPvPc" class="btn small" title="自适应铺满，用来看桌面端页面">预览(电脑)</button>
+            <button id="dtPvPhone" class="btn small" title="390×844 手机视口">预览(手机)</button>
+          </div>
+          <div id="dtBox" class="rwbox"><div class="muted small pad">点上面任一按钮，结果显示在这里。</div></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer id="status">
+    <span id="stMsg">就绪</span>
+    <div class="spacer"></div>
+    <span id="stFile"></span>
+    <span id="stDiag"></span>
+  </footer>
+
+  <script src="/ui/api.js?v=2.6.21"></script>
+  <script src="/ui/tree.js?v=2.6.21"></script>
+  <script src="/ui/editor.js?v=2.6.21"></script>
+  <script src="/ui/planpanel.js?v=2.6.21"></script>
+  <script src="/ui/runpanel.js?v=2.6.21"></script>
+  <script src="/ui/healthpanel.js?v=2.6.21"></script>
+  <script src="/ui/knowpanel.js?v=2.6.21"></script>
+  <script src="/ui/rewrite.js?v=2.6.21"></script>
+  <script src="/ui/mcp.js?v=2.6.21"></script>
+  <script src="/ui/devtools.js?v=2.6.21"></script>
+  <script src="/ui/device.js?v=2.6.21"></script>
+  <script src="/ui/shell.js?v=2.6.21"></script>
+</body>
+</html>

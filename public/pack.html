@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>出包台 · 真机测试包闸门</title>
+<style>
+  :root{
+    --bg:#0f1115; --pan:#151922; --pan2:#1b2130; --line:#252c3a;
+    --tx:#dfe5ef; --mut:#8b94a7; --pri:#37c2a8; --warn:#e0a63c; --err:#e2666a; --ok:#4ec98a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);
+    font:13px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+  header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    padding:10px 14px;background:var(--pan);border-bottom:1px solid var(--line)}
+  .brand{font-weight:700;letter-spacing:.4px}
+  .tag{font-weight:400;color:var(--mut);font-size:12px;margin-left:8px}
+  .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .spacer{flex:1}
+  button{background:var(--pan2);color:var(--tx);border:1px solid var(--line);
+    border-radius:7px;padding:6px 12px;font-size:13px;cursor:pointer}
+  button:hover{border-color:#3a4560}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.pri{background:var(--pri);color:#06231d;border-color:transparent;font-weight:600}
+  select{background:var(--pan2);color:var(--tx);border:1px solid var(--line);
+    border-radius:7px;padding:6px 10px;font-size:13px;max-width:420px}
+  main{display:grid;grid-template-rows:auto 1fr;gap:12px;padding:12px;height:calc(100% - 55px)}
+  .card{background:var(--pan);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+  .hd{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--line);
+    font-weight:600;background:var(--pan2)}
+  .muted{color:var(--mut);font-weight:400;font-size:12px}
+  .caps{padding:8px 12px;display:grid;gap:6px;max-height:42vh;overflow:auto}
+  .cap{display:grid;grid-template-columns:18px 260px 1fr;gap:10px;align-items:start;
+    padding:6px 8px;border-radius:7px;background:#12161f}
+  .cap .mark{font-weight:700}
+  .cap.ok .mark{color:var(--ok)} .cap.no .mark{color:var(--err)}
+  .cap .nm{font-weight:600}
+  .cap .why{color:var(--mut);font-size:12px}
+  .cap details{margin-top:2px}
+  .cap summary{cursor:pointer;color:var(--mut);font-size:12px}
+  .cap code{display:block;white-space:pre-wrap;word-break:break-all;color:#a9b6cc;
+    font:12px/1.5 Consolas,monospace;padding:2px 0}
+  pre#log{margin:0;padding:10px 12px;overflow:auto;flex:1;font:12px/1.55 Consolas,monospace;white-space:pre-wrap}
+  #log .o{color:var(--ok)} #log .e{color:var(--err)} #log .m{color:var(--mut)} #log .w{color:var(--warn)}
+  .mask{position:fixed;inset:0;background:rgba(4,7,11,.72);display:flex;align-items:center;justify-content:center;z-index:50}
+  .mask[hidden]{display:none}
+  .dialog{width:min(780px,92vw);max-height:86vh;overflow:auto;background:var(--pan);
+    border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+  .dialog h3{margin:0 0 4px;font-size:15px}
+  .dialog .sub{color:var(--mut);font-size:12px;margin-bottom:12px}
+  .warn{color:var(--warn);font-size:12px;margin:12px 0 0}
+  .right{justify-content:flex-end;margin-top:14px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">出包台<span class="tag">真机测试包必须先过闸门</span></div>
+  <div class="spacer"></div>
+  <div class="row">
+    <span id="root" class="muted">未打开项目</span>
+    <select id="preset" title="选一个构建预设"></select>
+    <button id="btnAsk">看包里有什么</button>
+    <button id="btnRun" class="pri">编译</button>
+    <button id="btnInstall">推送真机</button>
+    <button id="btnStop">停</button>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="hd">包里会带什么 <span id="gateState" class="muted">尚未确认</span></div>
+    <div id="caps" class="caps">
+      <div class="muted">点右上「看包里有什么」，会去源码里逐项找证据；同意后才允许编译和推送。</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="hd">构建日志 <span id="bstate" class="muted">空闲</span>
+      <div class="spacer"></div>
+      <button id="btnClear" style="padding:2px 8px;font-size:12px">清屏</button>
+    </div>
+    <pre id="log"></pre>
+  </section>
+</main>
+
+<div id="mask" class="mask" hidden>
+  <div class="dialog">
+    <h3>这个包要装到真机上，先确认里面有什么</h3>
+    <div class="sub" id="dlgSub">逐项列出源码里的证据；✗ 的项说明这一版包里没有，真机上看不到。</div>
+    <div id="dlgCaps"></div>
+    <p class="warn">同意后会在本机写一份留痕（时间 / 工程 / 包内能力 / 缺哪项）。通行证 30 分钟内有效，编译与推送各用一次。</p>
+    <div class="row right">
+      <button id="dlgCancel">取消</button>
+      <button id="dlgOk" class="pri">同意，继续</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const S = { root:'', presets:[], preset:'', token:'', since:0, timer:null, apk:null, last:null };
+
+const $ = (id) => document.getElementById(id);
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+async function j(url, opt){
+  try {
+    const r = await fetch(url, opt);
+    try { return await r.json(); } catch (_) { return { ok:false, error:'HTTP ' + r.status + ' 非 JSON' }; }
+  } catch (e) { return { ok:false, error:String(e) }; }
+}
+function post(url, body){
+  return j(url, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body || {}) });
+}
+
+function log(text, cls){
+  const p = $('log');
+  const d = document.createElement('div');
+  if (cls) d.className = cls;
+  d.textContent = text;
+  p.appendChild(d);
+  p.scrollTop = p.scrollHeight;
+  while (p.childNodes.length > 4000) p.removeChild(p.firstChild);
+}
+
+/* ---------- 能力清单渲染 ---------- */
+function capRow(c, withDetail){
+  const ok = !!c.ok;
+  const ev = [];
+  const push = (arr, tag) => (arr || []).forEach((h) => ev.push(tag + ' ' + h.file + ':' + h.line + '   ' + h.text));
+  push(c.declared && c.declared.hits, '[有]');
+  push(c.wired && c.wired.hits, '[接线]');
+  const detail = withDetail
+    ? '<details><summary>' + (ev.length ? '证据 ' + ev.length + ' 条' : '没有证据') + '</summary>' +
+      (ev.length ? ev.map((x) => '<code>' + esc(x) + '</code>').join('') : '<code>源码里没找到，这一版包内不会有</code>') +
+      (ok ? '' : '<code>缺：' + esc((c.wired && c.wired.need) || '') + '</code>') +
+      '</details>'
+    : '';
+  return '<div class="cap ' + (ok ? 'ok' : 'no') + '">' +
+    '<div class="mark">' + (ok ? '✓' : '✗') + '</div>' +
+    '<div><div class="nm">' + esc(c.name) + '</div></div>' +
+    '<div><div class="why">' + esc(c.why) + '</div>' + detail + '</div>' +
+    '</div>';
+}
+
+function renderCaps(box, info, withDetail){
+  const caps = (info && info.caps) || [];
+  if (!caps.length) {
+    box.innerHTML = '<div class="muted">这个目录不像 Android 工程（没有 gradlew），闸门无可检查项。</div>';
+    return;
+  }
+  box.innerHTML = caps.map((c) => capRow(c, withDetail)).join('');
+}
+
+/* ---------- 闸门 ---------- */
+async function askGate(action){
+  if (action) S.pending = action;
+  const r = await post('/api/compile/gate', { preset:S.preset, serial:S.serial || '' });
+  if (!r.ok) { log('✗ 闸门打不开：' + (r.error || r.code || ''), 'e'); return null; }
+  S.last = r;
+  renderCaps($('caps'), r, true);
+  renderCaps($('dlgCaps'), r, true);
+  $('dlgSub').textContent = (r.android ? '扫了 ' + r.scannedFiles + ' 个源码文件' : '这个目录不像 Android 工程') +
+    (r.missing && r.missing.length ? ' · 缺 ' + r.missing.length + ' 项' : ' · 五项都在') +
+    '（预设 ' + (S.preset || '—') + '）';
+  $('mask').hidden = false;
+  return r;
+}
+
+async function acceptGate(){
+  const r = await post('/api/compile/gate', {
+    accept:true, preset:S.preset, serial:S.serial || '', note:'出包台同意',
+  });
+  if (!r.ok) { log('✗ 留痕失败：' + (r.error || r.code || ''), 'e'); return false; }
+  S.token = r.token;
+  $('mask').hidden = true;
+  $('gateState').textContent = '已确认 ' + new Date().toLocaleTimeString() + ' · 通行证 ' + r.token;
+  log('✔ 人已同意：包内能力已列清单，通行证 ' + r.token + '（30 分钟）', 'o');
+  if (r.consentFile) log('  留痕：' + r.consentFile, 'm');
+  if (r.missing && r.missing.length) log('  ⚠ 这一版包里缺：' + r.missing.join(' / ') + '（真机上看不到这几项）', 'w');
+  return true;
+}
+
+/* ---------- 编译 ---------- */
+function pollStart(){
+  if (S.timer) return;
+  $('bstate').textContent = '跑着呢';
+  S.timer = setInterval(async () => {
+    const r = await j('/api/compile/log?since=' + S.since);
+    (r.lines || []).forEach((l) => {
+      if (l && l.seq) S.since = Math.max(S.since, l.seq);
+      const t = l && (l.text || l.line || l.msg);
+      log(t == null ? JSON.stringify(l) : String(t).replace(/\r$/, ''));
+    });
+    const st = r.status || {};
+    if (!st.running) {
+      clearInterval(S.timer); S.timer = null;
+      $('bstate').textContent = '空闲';
+      $('btnRun').disabled = false;
+      if (st.diagnosis) log('诊断：' + JSON.stringify(st.diagnosis), 'w');
+      refreshArtifacts();
+    }
+  }, 1000);
+}
+
+async function refreshArtifacts(){
+  const a = await j('/api/compile/artifacts');
+  S.apk = (a && a.latestApk) || S.apk;
+  if (S.apk) {
+    const rel = S.apk.rel || S.apk.path || S.apk.abs || JSON.stringify(S.apk);
+    log('产物：' + rel + (S.apk.size ? '  ' + (S.apk.size / 1048576).toFixed(1) + 'MB' : ''), 'o');
+  }
+}
+
+async function runBuild(){
+  if (!S.token) { await askGate('run'); return; }        // 制度：没同意不往下走
+  $('btnRun').disabled = true;
+  log('▶ 开始构建 ' + S.preset, 'o');
+  const r = await post('/api/compile/run', { id:S.preset, gateToken:S.token });
+  if (!r.ok) {
+    log('✗ ' + (r.code || '') + ' ' + (r.error || ''), 'e');
+    $('btnRun').disabled = false;
+    if (r.code === 'GATE_REQUIRED' || r.code === 'GATE_EXPIRED') { S.token = ''; await askGate('run'); }
+    return;
+  }
+  if (r.gateWarn) log('⚠ ' + r.gateWarn, 'w');
+  pollStart();
+}
+
+/* ---------- 推送 ---------- */
+async function pushDevice(){
+  if (!S.token) { await askGate('install'); return; }
+  const a = await j('/api/compile/artifacts');
+  const apk = (a && a.latestApk) || S.apk;
+  if (!apk) { log('✗ 还没有 APK 产物，先编译一次', 'e'); return; }
+  const rel = apk.rel || apk.path || '';
+  log('▶ 推送 ' + (rel || '(最新产物)') + ' 到真机', 'o');
+  const r = await post('/api/compile/install', { path: rel, gateToken:S.token });
+  if (!r.ok) { log('✗ 推送失败：' + (r.error || r.code || ''), 'e'); return; }
+  log('✔ 已装上：' + (r.serial || '') + ' ' + (r.pkg || '') + (r.message ? '  ' + r.message : ''), 'o');
+}
+
+/* ---------- 启动 ---------- */
+async function boot(){
+  const pj = await j('/api/projects');
+  S.root = pj.root || '';
+  $('root').textContent = S.root || '未打开项目（先去编辑台选工程）';
+
+  const p = await j('/api/compile/presets');
+  if (!p.ok) { $('bstate').textContent = p.error || '读不到预设'; log('✗ ' + (p.error || ''), 'e'); return; }
+  S.presets = p.presets || [];
+  S.apk = p.latestApk || null;
+  const bt = (p.detected && p.detected.gradle && p.detected.gradle.buildTypes) || [];
+  if (bt.length) log('工程 buildTypes：' + bt.join(' / '), 'm');
+
+  // 默认挑 diag 变体：真机测试包就该是它
+  const prefer = S.presets.find((x) => x.id === 'apk-diag') || S.presets.find((x) => x.diag) || S.presets.find((x) => x.kind === 'apk');
+  S.preset = prefer ? prefer.id : '';
+
+  const sel = $('preset');
+  sel.innerHTML = '';
+  S.presets.forEach((x) => {
+    const o = document.createElement('option');
+    o.value = x.id;
+    o.textContent = x.name;
+    if (x.ready === false) o.textContent += '（未就绪）';
+    sel.appendChild(o);
+  });
+  sel.value = S.preset;
+  sel.addEventListener('change', () => { S.preset = sel.value; S.token = ''; $('gateState').textContent = '换了预设，需重新确认'; });
+
+  const tc = p.toolchain || {};
+  log('工具链：JDK ' + (tc.javaHome || '缺') + ' · SDK ' + (tc.androidSdk || '缺') + ' · adb ' + (tc.adb ? '有' : '缺'),
+    (tc.javaHome && tc.androidSdk && tc.adb) ? 'm' : 'w');
+  if (S.apk) log('最近产物：' + (S.apk.rel || S.apk.path || JSON.stringify(S.apk)), 'm');
+  if (prefer && prefer.need) log('注意：' + prefer.need, 'w');
+}
+
+$('btnAsk').addEventListener('click', () => askGate('ask'));
+$('btnRun').addEventListener('click', runBuild);
+$('btnInstall').addEventListener('click', pushDevice);
+$('btnStop').addEventListener('click', async () => {
+  const r = await post('/api/compile/stop');
+  log('■ ' + (r.message || '已请求停止'), 'm');
+});
+$('btnClear').addEventListener('click', () => { $('log').innerHTML = ''; });
+$('dlgCancel').addEventListener('click', () => { S.pending = ''; $('mask').hidden = true; log('已取消：不同意就不编、不推', 'm'); });
+$('dlgOk').addEventListener('click', async () => {
+  const act = S.pending; S.pending = '';
+  const ok = await acceptGate();
+  if (!ok) return;
+  if (act === 'run') runBuild();
+  if (act === 'install') pushDevice();
+});
+
+boot();
+</script>
+</body>
+</html>

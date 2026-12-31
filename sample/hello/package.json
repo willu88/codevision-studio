@@ -1,0 +1,11 @@
+{
+  "name": "hello-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CodeVision 自带的最小可运行示例：零依赖、能在「运行」面板里一键起来",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js"
+  },
+  "license": "MIT"
+}
