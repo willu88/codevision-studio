@@ -1,7 +1,7 @@
 /**
  * fleet.js —— 「电脑连手机」真机互联底座（移植自汤元 QW Phone Fleet Control）
  *
- * 来源：D:\tangyuan\docs\PC手机互联.md（技成文件）+ D:\phone-fleet-ctl\pc\ctl.py
+ * 来源：移植自上游生态的「PC ↔ 手机」互联工具（Phone Fleet Control）
  *
  * 一件必须先讲清的事实（这本工具最容易背错锅的地方）：
  *   本模块只是**客户端**。它能不能调到东西，100% 取决于手机那个 App 有没有主动开放通道：
@@ -484,7 +484,7 @@ function forwardList() {
  *   RUFLO 已集成「电脑↔手机」这套互联工具 —— 所以本工具确实具备连手机能力，
  *   只是这条能力是从生态借的，不是我们另起一套。
  *
- * 汤元侧契约（D:\tangyuan\Compute\eco_fleet.py + web_ui_v6.py）：
+ * 上游中枢契约（eco_fleet 接口）：
  *   GET  /eco/fleet/devices          → {ok, online, devices:[{ip,port,model,app,ts}]}
  *   POST /eco/fleet/cmd  {target,cmd,arg} → {ok, results:[{device,ok,resp|error}]}
  *        target = "all" 或 "ip:port"；cmd 需 PRO 授权，否则 403

@@ -18,11 +18,11 @@
  *   · 工作目录必须落在项目根之内；adb 装包只接受根内的 .apk
  *   · 不自动装依赖（npm i / sdkmanager 之类一律不代跑，只提示）
  *
- * 汤元生态工具链事实（D:\tangyuan\docs\APK编译.md，2026-12-15 实测，2026-12-25 复核）：
+ * 本机 Android 工具链实测事实（2026-12-15 实测，2026-12-25 复核）：
  *   JDK 17 → C:\tools\jdk-17（含 javac/jlink，但**系统环境变量 JAVA_HOME 是空的**，必须由本模块注入）
  *   Android SDK → C:\Android\sdk（platforms/android-34、build-tools 33.0.1+34.0.0、platform-tools/adb.exe）
  *   Gradle 8.2.1 wrapper 已缓存于 %USERPROFILE%\.gradle\wrapper\dists
- *   真工程 D:\tangyuan-mobile 的 settings.gradle 是 include ':app' → 任务必须写成 :app:assembleDebug
+ *   独立 Android 工程的 settings.gradle 常是 include ':app' → 任务必须写成 :app:assembleDebug
  *   首次联网构建（拉依赖 + KSP）常超过 120s → 本模块是"后台跑 + 环形日志 + 轮询"，正好对上这个坑
  */
 const fs = require('fs');
@@ -213,7 +213,7 @@ function hasPyInstaller() {
  *
  * 两种形态都要认：
  *   A. Capacitor 生成的原生壳：<root>/android/gradlew.bat        → cwd=android，任务 assembleDebug
- *   B. 独立 Android 工程（如 D:\tangyuan-mobile）：<root>/gradlew.bat → cwd=根，settings.gradle 含 include ':app'
+ *   B. 独立 Android 工程（工程根有 gradlew.bat）：<root>/gradlew.bat → cwd=根，settings.gradle 含 include ':app'
  *      → 任务必须写 :app:assembleDebug，否则 Gradle 报 "Task 'assembleDebug' not found in root project"
  */
 /** 取 `key { ... }` 里花括号配平的那一段（.gradle 和 .kts 都是花括号，够用） */

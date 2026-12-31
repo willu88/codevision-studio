@@ -4,12 +4,12 @@
  *
  * 上一版按"5053 上大概有注册接口 / 是个 MCP 端点"去猜，猜错了。核对源码后事实是：
  *
- *   5053（D:\tangyuan\ruflo_gateway\gateway_5053.py）
+ *   5053（Ruflo 角色网关，独立进程）
  *     只有 GET /health 与 GET /status。它不是 MCP 端点、不是 OpenAI 兼容端点、也没有注册接口。
  *     它是"Ruflo 三角色常驻 worker"：自己长轮询汤元 5000 的信箱 ruflo:planner / ruflo:reviewer / ruflo:executor，
  *     领到题用本地 Ollama 推理，再把结果 POST 回 5000 的 /api/agent/inbox。
  *
- *   5000（D:\tangyuan\web_ui_v6.py · 汤元 V8 后端）才是真正的入口，三个面都在这：
+ *   5000（上游 V8 后端主入口）才是真正的入口，三个面都在这：
  *     ① POST /v1/chat/completions   OpenAI 兼容（Bearer key；model=ruflo 触发三角色链，__auto__ 普通对话）
  *     ② POST /api/chain/ruflo       标准编排链 策划→复核→执行，直接返回 {plan,review,execution,result}
  *     ③ POST/GET /api/agent/inbox   信箱：投给 ruflo:executor 等通道，长轮询回收

@@ -4,7 +4,7 @@
 
 ![主界面](docs/images/screenshot-home.png)
 
-> 现在处于 2.6.21，源码即本文档所在仓库。安装包请到 [Releases](../../releases/latest) 下载 `CodeVisionStudio-Setup-*.exe`。
+> 现在处于 2.6.22，源码即本文档所在仓库，MIT 许可。安装包请到 [Releases](../../releases/latest) 下载 `CodeVisionStudio-Setup-*.exe`。
 
 ---
 
@@ -52,8 +52,36 @@ AI 想改你的源码，必须走：**先看 diff → 你说应用 → 才落盘
 ## 安装与签名
 
 - 支持 Win10/11 x64，需 WebView2 Runtime（多数机器已内置）
-- 静默安装：`CodeVisionStudio-Setup-2.6.21.exe /S /D=<目录> /NOLAUNCH`；卸载 `/UNINSTALL`
-- 当前为**自签证书**（`CN=CodeVision Studio Self-Signed`），首次运行 Windows 会提示"未知发布者"：点「更多信息 → 仍要运行」。校验下载完整性见 Release 页的 `SHA256SUMS.txt`
+- 静默安装：`CodeVisionStudio-Setup-2.6.22.exe /S /D=<目录> /NOLAUNCH`；卸载 `/UNINSTALL`
+- 当前为**自签证书**（`CN=CodeVision Studio Self-Signed`），首次运行 Windows 会提示"未知发布者"：点「更多信息 → 仍要运行」。要让陌生用户零提示，需要一张受信任的代码签名证书（本仓库不附带任何证书私钥）
+- 提交用 SSH 密钥签名（`git verify-commit <sha>` 可验）；发布资产的完整性用三个证据链核对：
+  1. `SHA256SUMS.txt`（每个资产的 sha256）
+  2. `SHA256SUMS.sig`（用 `ssh-keygen -Y sign` 对清单文件做的签名）
+  3. 安装包的 Authenticode 签名（`Get-AuthenticodeSignature` 可看签名者与指纹）
+
+```powershell
+# 校验下载的安装包
+Get-FileHash .\CodeVisionStudio-Setup-2.6.22.exe -Algorithm SHA256   # 与 SHA256SUMS.txt 对比
+Get-AuthenticodeSignature .\CodeVisionStudio-Setup-2.6.22.exe | Format-List Status,SignerCertificate
+
+# 校验清单签名（把发布者的公钥写进 allowed_signers 后）
+ssh-keygen -Y verify -f allowed_signers -I willu88@users.noreply.github.com -n file -s SHA256SUMS.sig < SHA256SUMS.txt
+```
+
+## 版本与远程更新
+
+版本号唯一真源是 `package.json` 的 `version`；构建时 `make-dist.ps1` 会把它写进安装目录的 `version.txt`，并把「提交短哈希 + 构建时间」写进 `build.txt`。界面上（主界面右下角、编辑台右上角）显示的就是这两个文件里的真实值，不再有任何写死的版本号。
+
+更新分两层，因为程序本身就是两层结构：
+
+| 层 | 换的是 | 怎么升 |
+|---|---|---|
+| 热更新 | `public/` 界面（HTML/JS/CSS/图标） | 点界面上的「⟳ 检查更新」→ 再点一次「⬇ 立即更新」，下载 `cvs-web-<版本>.zip`、逐文件校验 sha256、备份旧界面、就地替换，刷新即生效 |
+| 全量 | `server/` `bin/`（被打进 exe 快照，只读） | 下载新的 Setup 安装包覆盖安装 |
+
+安全边界：HTTPS + Release 资产 digest + 包内 `manifest.json` 逐文件 sha256；只接受 `public/` 下的路径（禁止 `..` 与绝对路径）；覆盖前整目录备份到 `%LOCALAPPDATA%\CodeVision\update\backup\`，`POST /api/update/rollback` 可一键回退。源码运行模式不会执行热更新（界面就在 git 工作区里，乱覆盖会污染工作树）。
+
+相关接口：`GET /api/version`、`GET /api/update/check`、`POST /api/update/apply`、`POST /api/update/rollback`、`GET /api/update/status`。更新源可用环境变量 `CVS_UPDATE_REPO=owner/repo` 指到自己的 fork 或镜像。
 
 ## 仓库结构
 
@@ -82,4 +110,6 @@ pwsh -NoProfile -File .\installer\构建安装器.ps1
 
 ## 许可证
 
-仓库当前为私有，未附开源许可证；使用与分发授权请联系作者。要开源时再加 `LICENSE`。
+MIT，见 [LICENSE](LICENSE)。转载/二次分发请保留版权声明与许可文本；不提供任何担保。
+
+「CodeVision」名称与图标不随 MIT 授权，商业使用该名称需另行取得许可。

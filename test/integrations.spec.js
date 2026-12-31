@@ -2,7 +2,7 @@
 /**
  * integrations.spec.js — 线路层（汤元 5000 入口 + 5053 角色网关 + 云端预留位）契约测试
  *
- * S4-7 修正：上一版按"5053 上有注册接口 / 是 MCP 端点"猜，猜错了。核对 `D:\tangyuan` 源码后：
+ * S4-7 修正：上一版按"5053 上有注册接口 / 是 MCP 端点"猜，猜错了。核对上游源码后：
  *   5053 = Ruflo 角色网关，只有 /health、/status；
  *   5000 = 汤元 V8 后端：/v1/chat/completions（OpenAI 兼容，Bearer）、/api/chain/ruflo、/api/agent/inbox。
  *

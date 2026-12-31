@@ -358,6 +358,9 @@
   <span id="hDev" class="muted">设备：探测中…</span>
   <span class="grow"></span>
   <span id="hProj" class="muted mono" title=""></span>
+  <span id="verHint" class="muted" style="font-size:11px"></span>
+  <span id="verBadge" class="muted mono" title="版本"></span>
+  <button id="verBtn" title="检查更新（更新源：GitHub Releases）">⟳ 检查更新</button>
   <a class="muted" href="/index.html" style="text-decoration:none">← 回主界面</a>
 </header>
 
@@ -391,7 +394,7 @@
     <!-- 截图键独立一条，常显：原来塞在「连接」页签里，切到 CDP/日志就消失（「时有时无」），
          塞进 tab 行又会换行压到面板上。独占一行最稳。 -->
     <div class="bar shotbar">
-      <button id="kShotDev" class="pri" title="把手机当前画面存成 PNG（落到 D:\电脑注入手机\shots）">📷 手机图</button>
+      <button id="kShotDev" class="pri" title="把手机当前画面存成 PNG（落到项目目录下的 shots\）">📷 手机图</button>
       <button id="kShotScr" title="把电脑整屏存成 PNG，连工具界面一起">🖥 屏幕图</button>
       <span class="grow"></span>
       <span id="shotHint" class="muted" style="font-size:11px">存到 shots\</span>
@@ -493,7 +496,7 @@
     <span id="eDevMeta" class="mono">探测真机视口…</span>
     <span id="eDevBadge" title="你现在看的是当前源码的模拟画面。改动还没进包里——确认效果对了再去编译推送。">源码模拟 · 未出包</span>
     <span class="grow"></span>
-    <button id="eShotDev" class="mini" title="把手机当前画面存成 PNG（落到 D:\电脑注入手机\shots）">📷 存手机图</button>
+    <button id="eShotDev" class="mini" title="把手机当前画面存成 PNG（落到项目目录下的 shots\）">📷 存手机图</button>
     <button id="eShotScr" class="mini" title="把电脑整屏存成 PNG，连工具界面一起">📷 存屏幕图</button>
     <button id="eExec" class="mini" title="执行台：真实跑本机命令（默认全拒，命令要在这个项目里逐条授权；每次执行都写 .cvs/exec.log）">⌘ 执行台</button>
     <button id="eAi" class="mini" title="AI 中枢：本地网关 / 本机 Ollama / 云端预留三条线；拉本地多模型、探工具通道、一键存成默认">🤖 AI 中枢</button>
@@ -4252,7 +4255,9 @@
     try {
       const st = $('eStamp');
       const bd = (document.currentScript && document.currentScript.dataset.build) || '';
-      st.textContent = '2.6.16 r' + (bd || '2026-12-30 18:35');
+      // 版本号不再硬编码（原来写死 2.6.16，长期停在老版本上误导人）：由 /api/version 下发，
+      // update.js 取到后会把这个戳刷新成真实版本；这里先给占位，取不到也不影响使用。
+      st.textContent = 'v' + ((window.CVSVer && CVSVer.version) || '…') + ' r' + (bd || '');
     } catch (_) {}
 
     // 编辑工具条常显之后，按钮可能在任何页签被点到 —— 先切到「真机尺寸」，
@@ -4575,5 +4580,6 @@
   else boot();
 })();
 </script>
+<script src="/ui/update.js?v=2.6.22"></script>
 </body>
 </html>

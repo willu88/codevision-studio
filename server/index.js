@@ -47,6 +47,8 @@ const { registerExec } = require('./features/exec');
 const { registerAihub } = require('./features/aihub');
 const { registerPreview, hostFile } = require('./routes/preview');
 const { registerKeepalive, keepalive } = require('./integrations/keepalive');
+// —— 2.6.22：版本号 + 远程热更新（public/ 层在线替换，逻辑升级走 Setup）——
+const { registerUpdate } = require('./features/update');
 
 const ROOT = require('./paths').appRoot();
 const CLIENT_DIR = require('./paths').webDir();
@@ -112,6 +114,7 @@ registerExec(router, ctx);
 registerAihub(router, ctx);
 registerPreview(router, ctx);
 registerKeepalive(router, ctx);
+registerUpdate(router, ctx);
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));

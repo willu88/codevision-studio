@@ -6,10 +6,13 @@ from .errors import CvsError, TOOL_ERROR
 from .sandbox import Sandbox, PLAN_TOOLS, WRITE_TOOLS
 from .transport import McpTransport
 
+# 仓库根（本文件 → cvsclient → cvs_client → tools → 仓库根）；装进 site-packages 时无意义，仅作候选
+_REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+
 DEFAULT_EXE_CANDIDATES = [
     os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "CodeVisionStudio", "cvs-server.exe"),
-    r"D:\电脑注入手机\CodeVision-v2\dist\CodeVisionStudio.exe",
-    r"D:\电脑注入手机\CodeVision-v2\shell\out\CodeVisionStudio.exe",
+    os.path.join(_REPO, "dist", "CodeVisionStudio.exe"),
+    os.path.join(_REPO, "shell", "out", "CodeVisionStudio.exe"),
 ]
 
 

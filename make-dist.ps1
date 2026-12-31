@@ -19,7 +19,7 @@
 #   后台服务的端口由外壳随机挑，界面上不出现任何地址端口。
 #
 # 用法： pwsh -NoProfile -ExecutionPolicy Bypass -File .\make-dist.ps1
-#        pwsh ... -File .\make-dist.ps1 -Out 'D:\电脑注入手机\CodeVisionStudio'
+#        pwsh ... -File .\make-dist.ps1 -Out 'D:\输出目录\CodeVisionStudio'
 param(
   [string]$Out = (Join-Path (Split-Path $PSScriptRoot -Parent) 'CodeVisionStudio')
 )
@@ -213,8 +213,48 @@ if (Test-Path $wiki) {
   Copy-Item $wiki (Join-Path $Out '使用说明白皮书.md') -Force
   Write-Host "白皮书已随附"
 } else {
-  Write-Host "警告：$wiki 不存在，白皮书未随附" -ForegroundColor Yellow
+  # 白皮书是内部文档（含本机路径），不随公开仓库分发；打包时没有就静默跳过
+  Write-Host "白皮书未随附（内部文档，不进公开仓库）"
 }
+
+# ---------------------------------------------------------------- 2.6.22：构建戳 + 热更新包
+# build.txt：给「版本号 + 构建戳」一个可核对来源（安装版也能自证是哪次构建）
+$gitRev = ''
+try { $gitRev = (git -C $PSScriptRoot rev-parse --short HEAD 2>$null) } catch { $gitRev = '' }
+if (-not $gitRev) { $gitRev = 'nogit' }
+$builtAt = (Get-Date).ToString('yyyy-MM-ddTHH:mm:sszzz')
+Set-Content -Path (Join-Path $Out 'build.txt') -Value ($gitRev + ' ' + $builtAt) -Encoding utf8 -Force
+
+# 热更新包 cvs-web-<版本>.zip：**只装 public/**
+#   （exe 里的 server/bin 是 pkg 只读快照，换不了，那也是"逻辑升级必须整包重装"的原因）
+#   manifest.json 记录逐文件 sha256，客户端按它逐个校验，对不上整包拒收
+$hotDir = Join-Path $Out '_hot'
+if (Test-Path $hotDir) { Remove-Item $hotDir -Recurse -Force }
+New-Item -ItemType Directory -Path (Join-Path $hotDir 'public') -Force | Out-Null
+Copy-Item (Join-Path $srcPub '*') (Join-Path $hotDir 'public') -Recurse -Force
+$hotFiles = @()
+$hotBase = (Join-Path $hotDir 'public')
+foreach ($f in (Get-ChildItem $hotBase -Recurse -File)) {
+  $rel = 'public/' + $f.FullName.Substring($hotBase.Length).TrimStart('\', '/').Replace('\', '/')
+  $hotFiles += [pscustomobject]@{
+    path   = $rel
+    size   = $f.Length
+    sha256 = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash.ToLower()
+  }
+}
+[pscustomobject]@{
+  version = $ver
+  rev     = $gitRev
+  builtAt = $builtAt
+  scope   = 'public/'
+  files   = $hotFiles
+} | ConvertTo-Json -Depth 4 | Set-Content -Path (Join-Path $hotDir 'manifest.json') -Encoding utf8 -Force
+$hotZip = Join-Path $PSScriptRoot ('dist\cvs-web-' + $ver + '.zip')
+New-Item -ItemType Directory -Path (Split-Path $hotZip -Parent) -Force | Out-Null
+if (Test-Path $hotZip) { Remove-Item $hotZip -Force }
+Compress-Archive -Path (Join-Path $hotDir '*') -DestinationPath $hotZip -Force
+Remove-Item $hotDir -Recurse -Force
+Write-Host ("热更新包：" + $hotZip + "（" + [math]::Round((Get-Item $hotZip).Length / 1KB) + " KB，" + $hotFiles.Count + " 个文件）")
 
 $shellSize = [math]::Round((Get-Item $dstShell).Length / 1KB, 0)
 $srvSize = [math]::Round((Get-Item $dstServer).Length / 1MB, 1)

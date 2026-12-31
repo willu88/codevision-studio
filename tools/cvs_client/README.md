@@ -32,7 +32,7 @@
 
 ```bash
 # 只读
-python cvs.py -w "D:\电脑注入手机\demo-todo" smoke
+python cvs.py -w "<项目目录>" smoke
 python cvs.py -w "<项目>" call cvs_graph
 
 # 人发票（这一步就是"人确认"，写盘必须人工确认这条规矩由这里执行）

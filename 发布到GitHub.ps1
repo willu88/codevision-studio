@@ -8,8 +8,8 @@ param(
     [string]$Remote = 'https://github.com/willu88/codevision-studio.git',
     [string]$Message = '',
     [string]$Tag = '',
-    [string]$Setup = 'D:\CODEVISION\安装包\CodeVisionStudio-Setup-2.6.21.exe',
-    [string]$Sums = 'D:\CODEVISION\安装包\SHA256SUMS.txt',
+    [string]$Setup = '',
+    [string]$Sums = '',
     [switch]$Publish
 )
 
@@ -70,7 +70,9 @@ Write-Host '== 已推送 main'
 # 6. Release（可选）
 if ($Tag -and $Publish) {
     if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { throw '未安装 gh：winget install GitHub.cli，然后 gh auth login' }
+    if (-not $Setup) { throw '请用 -Setup 指定安装包路径（例：-Setup .\dist\CodeVisionStudio-Setup-x.y.z.exe）' }
     if (-not (Test-Path -LiteralPath $Setup)) { throw "找不到安装包：$Setup" }
+    if (-not $Sums) { $Sums = Join-Path (Split-Path $Setup -Parent) 'SHA256SUMS.txt' }
     if (-not (Test-Path -LiteralPath $Sums)) {
         $sha = (Get-FileHash -LiteralPath $Setup -Algorithm SHA256).Hash
         "$sha  $(Split-Path $Setup -Leaf)" | Set-Content -LiteralPath $Sums -Encoding utf8
